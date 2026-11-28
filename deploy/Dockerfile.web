@@ -1,0 +1,23 @@
+# Compila loja e admin (Vite) e entrega tudo dentro de uma imagem do Caddy.
+FROM node:22-alpine AS build
+WORKDIR /w
+COPY web/admin/package*.json admin/
+RUN cd admin && npm ci --no-audit --no-fund
+COPY web/store/package*.json store/
+RUN cd store && npm ci --no-audit --no-fund
+COPY web/admin admin
+COPY web/store store
+# O prerender de SEO precisa da API no ar; em producao roda depois do deploy (service "prerender").
+RUN cd admin && npm run build && cd ../store && npx tsc -b && npx vite build
+
+FROM node:22-alpine AS prerender
+WORKDIR /store
+COPY --from=build /w/store/dist dist
+COPY --from=build /w/store/scripts scripts
+ENV PRERENDER_OUT=/seo
+CMD ["node", "scripts/prerender.mjs"]
+
+FROM caddy:2-alpine
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /w/store/dist /srv/store
+COPY --from=build /w/admin/dist /srv/admin

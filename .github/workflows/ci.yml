@@ -1,0 +1,47 @@
+name: CI
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      # Os testes de integracao (inclui a corrida de estoque) rodam contra o Postgres do servico.
+      TEST_PG_CONNECTION: Host=localhost;Port=5432;Username=postgres;Password=postgres;Database=dntest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: PGPASSWORD=postgres psql -h localhost -U postgres -c "create database dntest"
+      - run: dotnet build DuoNutri.sln -c Release
+      - run: dotnet test DuoNutri.sln -c Release --no-build
+      - name: Migrations em dia com o modelo
+        run: |
+          dotnet tool install -g dotnet-ef --version 10.0.0
+          dotnet ef migrations has-pending-model-changes -p src/DuoNutri.Infra -s src/DuoNutri.Api
+
+  web:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { app: [admin, store] }
+    defaults:
+      run: { working-directory: web/${{ matrix.app }} }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "web/${{ matrix.app }}/package-lock.json" }
+      - run: npm ci
+      - run: npx tsc -b
+      - run: npx vite build
+      - name: Testes (loja)
+        if: matrix.app == 'store'
+        run: npx vitest run

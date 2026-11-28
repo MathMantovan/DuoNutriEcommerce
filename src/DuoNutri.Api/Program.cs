@@ -69,7 +69,19 @@ builder.Services.AddHangfire(c => c
     .UsePostgreSqlStorage(o => o.UseNpgsqlConnection(conn)));
 builder.Services.AddHangfireServer(o => o.WorkerCount = 2);
 
+builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+    o.KnownIPNetworks.Clear(); o.KnownProxies.Clear();   // a API so e publicada atras do Caddy na rede interna do compose
+});
+
 var app = builder.Build();
+
+app.UseForwardedHeaders();
+if (!app.Environment.IsDevelopment() && !DuoNutri.Infra.Data.TokenProtector.Ativo)
+    app.Logger.LogWarning("Security:TokenKey nao configurada: tokens do Bling ficam em texto puro no banco. Defina a chave (openssl rand -base64 32).");
+if (!app.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(app.Configuration["MercadoPago:AccessToken"]))
+    app.Logger.LogWarning("MercadoPago:AccessToken nao configurado: o checkout recusara todos os pagamentos.");
 
 app.UseSerilogRequestLogging();
 app.UseRateLimiter();

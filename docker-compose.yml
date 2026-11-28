@@ -1,19 +1,20 @@
-# Sobe Postgres + API (+ backup diario) com Podman: `podman compose up -d --build`.
-# (Compativel com Docker Compose.) O front roda com `npm run dev` em web/.
+# Producao em 1 VPS:  docker compose up -d --build
+# Gera o SEO da loja (apos subir e a cada mudanca de catalogo):  docker compose run --rm prerender
+# Compativel com Podman (podman compose).
 services:
   postgres:
     image: docker.io/library/postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-painel}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-painel}
-      POSTGRES_DB: ${POSTGRES_DB:-painel}
+      POSTGRES_USER: ${POSTGRES_USER:-duonutri}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-duonutri}
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-painel} -d ${POSTGRES_DB:-painel}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-duonutri} -d ${POSTGRES_DB:-duonutri}"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -26,15 +27,48 @@ services:
         condition: service_healthy
     env_file: .env
     environment:
-      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-painel};Username=${POSTGRES_USER:-painel};Password=${POSTGRES_PASSWORD:-painel}
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-duonutri};Username=${POSTGRES_USER:-duonutri};Password=${POSTGRES_PASSWORD}
       MIGRATE_ON_STARTUP: "true"
-      HANGFIRE_ALLOW_DOCKER_NETWORK: "true"   # o painel /hangfire so e publicado em 127.0.0.1 e exige login
-    ports:
-      - "127.0.0.1:8080:8080"
+      HANGFIRE_ALLOW_DOCKER_NETWORK: "true"   # /hangfire so e alcancavel pelo Caddy (rede interna) e exige login
+      Media__Pasta: /data/media
+    expose:
+      - "8080"
     volumes:
       - apilogs:/app/logs
+      - media:/data/media
 
-  # pg_dump diario as 03:00 (America/Sao_Paulo), mantendo 7 dias em ./backups
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      - api
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - seo:/srv/seo:ro
+
+  # Gera paginas de produto com meta tags/JSON-LD + sitemap a partir do catalogo publicado.
+  prerender:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+      target: prerender
+    profiles: ["tools"]
+    depends_on:
+      - api
+    environment:
+      API_URL: http://api:8080
+      SITE_URL: https://${STORE_HOST}
+    volumes:
+      - seo:/seo
+
+  # pg_dump diario as 03:00 (America/Sao_Paulo), mantendo 7 dias em ./backups. COPIE ./backups para fora do servidor!
   backup:
     image: docker.io/library/postgres:16-alpine
     restart: unless-stopped
@@ -43,9 +77,9 @@ services:
         condition: service_healthy
     environment:
       PGHOST: postgres
-      PGUSER: ${POSTGRES_USER:-painel}
-      PGPASSWORD: ${POSTGRES_PASSWORD:-painel}
-      PGDATABASE: ${POSTGRES_DB:-painel}
+      PGUSER: ${POSTGRES_USER:-duonutri}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-duonutri}
       TZ: America/Sao_Paulo
     volumes:
       - ./backups:/backups
@@ -55,3 +89,7 @@ services:
 volumes:
   pgdata:
   apilogs:
+  media:
+  seo:
+  caddy_data:
+  caddy_config:

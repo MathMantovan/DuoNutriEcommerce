@@ -388,3 +388,25 @@ public class CheckoutConcorrenciaTests
         }
     }
 }
+
+public class GatewayConfiguradoTests
+{
+    [Fact]
+    public async Task Sem_credenciais_e_sem_flag_de_dev_o_gateway_recusa_tudo_e_nunca_aprova()
+    {
+        using var sp = Infra.Container();
+        var gw = sp.GetRequiredService<IPaymentGateway>();
+        gw.Should().BeOfType<GatewayNaoConfigurado>();
+        var req = new PagamentoRequest("R1", 10m, "d", "a@b.com", "Maria Souza", "52998224725", false, "tok_aprovado", 1, "visa", null, DateTimeOffset.UtcNow.AddMinutes(30), null);
+        await FluentActions.Awaiting(() => gw.CriarPagamentoAsync(req)).Should().ThrowAsync<PagamentoException>();
+    }
+
+    [Fact]
+    public void Flag_de_dev_habilita_o_fake_e_credencial_habilita_o_mercado_pago()
+    {
+        using var dev = Infra.Container(cfg: new() { ["Pagamentos:Fake"] = "true" });
+        dev.GetRequiredService<IPaymentGateway>().Should().BeOfType<FakePaymentGateway>();
+        using var prod = Infra.Container(cfg: new() { ["MercadoPago:AccessToken"] = "APP_USR-x" });
+        prod.GetRequiredService<IPaymentGateway>().Should().BeOfType<MercadoPagoGateway>();
+    }
+}

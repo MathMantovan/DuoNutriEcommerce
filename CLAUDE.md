@@ -1,0 +1,39 @@
+# DuoNutri — guia para quem mexe neste repositório
+
+Monólito .NET 10 + 1 PostgreSQL + duas SPAs React (loja e admin). O **Bling é a fonte da verdade** de SKU, saldo de
+estoque, pedidos de todos os canais e NF-e. Este sistema guarda a vitrine, faz o checkout (Mercado Pago) e o financeiro/margem.
+Plano e decisões: `PLAN.md`. Operação/go-live: `docs/DEPLOY.md`.
+
+## Estrutura
+- `src/DuoNutri.Core` — entidades e regras puras (sem dependências): margem, estoque da vitrine, slug, CPF.
+- `src/DuoNutri.Infra` — EF Core/Npgsql, cliente Bling v3, sync, serviços (Catálogo, Checkout, Financeiro, DRE, Alertas), jobs Hangfire, Mercado Pago.
+- `src/DuoNutri.Api` — Minimal APIs por feature (`Endpoints/`). Rotas: `/store/*` público, `/admin/*` e demais autenticadas (cookie), `/webhooks/*` com assinatura.
+- `tests/` — xUnit. `web/admin` (React 19 + Tailwind), `web/store` (React, SEO por prerender), `legacy/` (protótipo original).
+
+## Comandos
+```bash
+dotnet build DuoNutri.sln && dotnet test DuoNutri.sln
+# Testes de integração em Postgres real (incluem a corrida de estoque; sem a variável eles são pulados):
+TEST_PG_CONNECTION="Host=localhost;Username=postgres;Database=dntest" dotnet test DuoNutri.sln
+dotnet ef migrations add <Nome> -p src/DuoNutri.Infra -s src/DuoNutri.Api   # sempre que o modelo mudar
+cd web/admin && npm ci && npm run dev      # :5173, proxy /api -> :8080
+cd web/store && npm ci && npm run dev      # :5174
+```
+Dev local da API: copie `.env.example` para `.env`; com `SEED_FAKE_DATA=true SEED_VITRINE=true` sobe com dados fictícios.
+O gateway de pagamento é o **fake** só em Development (`Pagamentos:Fake`); `POST /store/dev/aprovar/{numero}` aprova um Pix de teste.
+
+## Regras que não podem quebrar
+1. **O Bling é o único escritor de estoque.** O admin envia *comandos* (`POST /estoques`); `estoque_saldos` é cache. Nunca decremente saldo localmente.
+2. **Estoque exibido na loja** = saldo Bling − estoque de segurança − reservas (`EstoqueVitrine.Disponivel`). O checkout reserva sob `SELECT … FOR UPDATE` (há teste de concorrência — não remova o lock).
+3. **Nunca confie no cliente**: preço, frete e total são recalculados no servidor; o estado do pagamento é sempre consultado no gateway (o webhook só dispara a consulta).
+4. **Idempotência**: jobs e webhooks podem repetir. Pedido pago cria um único `Pedido`; envio ao Bling é protegido por `BlingStatus`.
+5. **Falha fechada**: sem credenciais do Mercado Pago o checkout recusa; webhooks sem segredo são rejeitados fora de Development.
+6. **Escrita no Bling é opt-in**: `BLING_READ_ONLY=true` por padrão (o Bling não tem sandbox); libere por SKU com `BLING_SKUS_PILOTO`.
+7. **Caixa ≠ resultado**: `Resumo` do Financeiro é caixa (lançamentos); `DRE` é competência (CMV pelo custo gravado no item). Não some os dois.
+8. Segredos só em env/`.env` (ignorado pelo git). Tokens do Bling são cifrados com `Security:TokenKey`.
+9. Pedido cancelado fica no banco mas sai dos totais (`PedidoQueries.Validos`).
+
+## Convenções
+- Sem MediatR/CQRS/camadas extras: serviço por feature, endpoint fino, validação com `ArgumentException` → 400.
+- Mensagens ao usuário em português. Commits pequenos e em português.
+- Mudou o modelo? Gere a migration; o CI falha se houver mudança pendente.

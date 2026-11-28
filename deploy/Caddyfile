@@ -1,0 +1,65 @@
+# STORE_HOST / ADMIN_HOST vem do .env (ex.: loja.exemplo.com.br e admin.exemplo.com.br). HTTPS automatico (Let's Encrypt).
+# Para teste local use STORE_HOST=localhost:8081 e ADMIN_HOST=localhost:8082 com auto_https off.
+{
+	email {$ACME_EMAIL}
+}
+
+# ---------- Loja ----------
+{$STORE_HOST} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+
+	# A loja so enxerga as rotas publicas da API (catalogo, checkout, webhooks, imagens). Admin e Hangfire nao.
+	@api_publica path /api/store/* /api/webhooks/* /api/media/*
+	handle @api_publica {
+		uri strip_prefix /api
+		reverse_proxy api:8080
+	}
+	handle /api/* {
+		respond "Not found" 404
+	}
+
+	# Paginas pre-renderizadas (SEO) tem prioridade; senao o SPA.
+	@seo file {
+		root /srv/seo
+		try_files {path}/index.html {path}
+	}
+	handle @seo {
+		root * /srv/seo
+		file_server
+	}
+	handle {
+		root * /srv/store
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# ---------- Admin ----------
+{$ADMIN_HOST} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy same-origin
+	}
+	handle /api/* {
+		uri strip_prefix /api
+		reverse_proxy api:8080
+	}
+	# Painel do Hangfire (exige login do admin; a API ainda restringe por rede)
+	handle /hangfire* {
+		reverse_proxy api:8080
+	}
+	handle {
+		root * /srv/admin
+		try_files {path} /index.html
+		file_server
+	}
+}

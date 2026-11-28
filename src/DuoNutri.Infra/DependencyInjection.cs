@@ -59,8 +59,10 @@ public static class DependencyInjection
         s.Configure<DuoNutri.Infra.Email.EmailOptions>(cfg.GetSection(DuoNutri.Infra.Email.EmailOptions.Secao));
         if (!string.IsNullOrWhiteSpace(cfg["MercadoPago:AccessToken"]))
             s.AddHttpClient<DuoNutri.Infra.Pagamentos.IPaymentGateway, DuoNutri.Infra.Pagamentos.MercadoPagoGateway>(c => c.Timeout = TimeSpan.FromSeconds(30));
+        else if (cfg.GetValue<bool>("Pagamentos:Fake"))
+            s.AddSingleton<DuoNutri.Infra.Pagamentos.IPaymentGateway, DuoNutri.Infra.Pagamentos.FakePaymentGateway>();   // SOMENTE dev/testes
         else
-            s.AddSingleton<DuoNutri.Infra.Pagamentos.IPaymentGateway, DuoNutri.Infra.Pagamentos.FakePaymentGateway>();   // dev/testes
+            s.AddSingleton<DuoNutri.Infra.Pagamentos.IPaymentGateway, DuoNutri.Infra.Pagamentos.GatewayNaoConfigurado>();  // producao sem credenciais: nunca aprova nada
         s.AddSingleton<DuoNutri.Infra.Email.IEmailSender, DuoNutri.Infra.Email.SmtpEmailSender>();
         s.AddScoped<CheckoutService>();
         s.AddScoped<CheckoutJobs>();

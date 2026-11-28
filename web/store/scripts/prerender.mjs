@@ -6,6 +6,7 @@ import { join } from 'node:path'
 const API = process.env.API_URL ?? 'http://localhost:8080'
 const SITE = (process.env.SITE_URL ?? 'http://localhost:5174').replace(/\/$/, '')
 const dist = new URL('../dist/', import.meta.url).pathname
+const out = process.env.PRERENDER_OUT ?? dist      // em producao: volume servido pelo Caddy antes do build estatico
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 async function get(p) {
@@ -39,12 +40,13 @@ try {
         offers: { '@type': 'AggregateOffer', priceCurrency: 'BRL', lowPrice: preco, offerCount: p.variantes.length, availability: p.variantes.some((v) => v.disponivel > 0) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' } },
       corpo: `<h1>${esc(p.nome)}</h1><p>${esc(p.descricao)}</p>`,
     })
-    await mkdir(join(dist, 'produto', p.slug), { recursive: true })
-    await writeFile(join(dist, 'produto', p.slug, 'index.html'), html)
+    await mkdir(join(out, 'produto', p.slug), { recursive: true })
+    await writeFile(join(out, 'produto', p.slug, 'index.html'), html)
     urls.push(url)
   }
-  await writeFile(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${esc(u)}</loc></url>`).join('\n')}\n</urlset>\n`)
-  await writeFile(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /carrinho\nDisallow: /checkout\nSitemap: ${SITE}/sitemap.xml\n`)
+  await mkdir(out, { recursive: true })
+  await writeFile(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${esc(u)}</loc></url>`).join('\n')}\n</urlset>\n`)
+  await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /carrinho\nDisallow: /checkout\nSitemap: ${SITE}/sitemap.xml\n`)
   console.log(`prerender: ${lista.length} produtos, sitemap e robots gerados.`)
 } catch (e) {
   console.warn(`prerender ignorado (${e.message}). A loja funciona como SPA; rode novamente com a API no ar para gerar o SEO.`)

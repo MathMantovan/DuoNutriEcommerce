@@ -5,7 +5,7 @@ RETENCAO_DIAS="${RETENCAO_DIAS:-7}"
 HORA_ALVO="${HORA_ALVO:-03:00}"
 
 fazer_backup() {
-  arquivo="/backups/painel-$(date +%Y%m%d-%H%M%S).sql.gz"
+  arquivo="/backups/duonutri-$(date +%Y%m%d-%H%M%S).sql.gz"
   if pg_dump --no-owner | gzip > "$arquivo.tmp"; then
     mv "$arquivo.tmp" "$arquivo"
     echo "[backup] ok: $arquivo"
@@ -13,7 +13,7 @@ fazer_backup() {
     rm -f "$arquivo.tmp"
     echo "[backup] FALHOU" >&2
   fi
-  find /backups -name 'painel-*.sql.gz' -mtime +"$RETENCAO_DIAS" -delete
+  find /backups -name 'duonutri-*.sql.gz' -mtime +"$RETENCAO_DIAS" -delete
 }
 
 echo "[backup] iniciado; um dump por dia as $HORA_ALVO, retencao $RETENCAO_DIAS dias"

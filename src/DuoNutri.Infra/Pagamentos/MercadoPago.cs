@@ -178,3 +178,12 @@ public class FakePaymentGateway : IPaymentGateway
         Reembolsados.Add(id); Definir(id, StatusPagamento.Reembolsado); return Task.CompletedTask;
     }
 }
+
+/// <summary>Usado quando nao ha credenciais: recusa tudo (falha fechada) em vez de aprovar pagamentos.</summary>
+public class GatewayNaoConfigurado : IPaymentGateway
+{
+    private static PagamentoException Erro() => new("Pagamentos nao configurados (defina MercadoPago:AccessToken).");
+    public Task<PagamentoResultado> CriarPagamentoAsync(PagamentoRequest r, CancellationToken ct = default) => throw Erro();
+    public Task<PagamentoInfo> ObterPagamentoAsync(string id, CancellationToken ct = default) => throw Erro();
+    public Task ReembolsarAsync(string id, CancellationToken ct = default) => throw Erro();
+}

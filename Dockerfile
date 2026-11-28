@@ -1,5 +1,5 @@
-# Containerfile compativel com Podman e Docker (podman build -t painel-api .)
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+# Containerfile compativel com Podman e Docker (podman build -t duonutri-api .)
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY global.json DuoNutri.sln ./
 COPY src/DuoNutri.Core/*.csproj src/DuoNutri.Core/
@@ -11,7 +11,7 @@ RUN dotnet restore src/DuoNutri.Api/DuoNutri.Api.csproj
 COPY src/ src/
 RUN dotnet publish src/DuoNutri.Api/DuoNutri.Api.csproj -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:9.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_URLS=http://+:8080 TZ=America/Sao_Paulo

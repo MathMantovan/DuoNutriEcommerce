@@ -112,6 +112,28 @@ HTTPS via Caddy; segredos só em env; Data Protection p/ tokens; rate limit em e
 
 Fora do MVP: contas de cliente, cupons, frete por transportadora (tabela fixa/Melhor Envio depois), múltiplos depósitos, integração direta com marketplaces, multiusuário avançado.
 
+## Status de implementação (atualizado)
+
+Todas as fases do plano foram implementadas no código. **Legenda:** ✅ verificado automaticamente/no navegador · ⚠️ implementado mas **não validado contra o serviço real** (precisa de credenciais/conta).
+
+| Fase | Estado | Evidência / pendência |
+|---|---|---|
+| 0 — Consolidação | ✅ | Dash trazido, .NET 10, namespaces `DuoNutri.*`, protótipo em `legacy/`, CI, `CLAUDE.md`. 17+52 testes herdados passando. |
+| 1 — Segurança e correções do Dash | ✅ | Tokens do Bling cifrados (AES-GCM), rate limit no login, sync rebusca detalhe, cancelamento por id, `.env.example` sem senhas reais. ⚠️ OAuth/endpoints do Bling **nunca testados na API real** (herança do Dash; ver `docs/DEPLOY.md` §3). |
+| 2 — Catálogo | ✅ / ⚠️ | CRUD, SKU→Bling, vitrine pública, upload; validado em Postgres real (migrations do zero + HTTP). ⚠️ `POST /produtos` do Bling com campos mínimos — confirmar na conta real. |
+| 3 — Loja | ✅ | Vite+React: home, categoria, produto, carrinho, abertura 3D (WebGL portado); E2E Playwright; prerender de SEO (meta/OG/JSON-LD/sitemap) gerado a partir da API. |
+| 4 — Checkout | ✅ / ⚠️ | Pix ponta a ponta no navegador com gateway **fake**; reserva sob lock (teste de corrida: 1 vence; sem o lock 7–8 de 8 passam); webhook idempotente; estorno automático sem estoque; pedido→Bling. ⚠️ **Mercado Pago real (Pix/cartão/Bricks/assinatura do webhook) nunca foi chamado** — validar em sandbox. ⚠️ `POST /pedidos/vendas` do Bling a confirmar. |
+| 5 — Escrita no Bling | ✅ / ⚠️ | Piloto por SKU (`BLING_SKUS_PILOTO`), alertas de divergência, webhook assinado. ⚠️ Formato real do payload do webhook do Bling e semântica de `operacao=B` a confirmar. |
+| 6 — Financeiro v2 | ✅ | CMV histórico (custo gravado no item), frete cobrado na margem, taxa fixa por item, recálculo de estimados, reembolso no lançamento de taxas, **DRE por competência** (sem dupla contagem com compras de estoque). Validado em Postgres. |
+| 7 — Go-live | ⚠️ | Dockerfile (.NET 10), Caddy (loja só vê rotas públicas), compose com prerender e backup, `docs/DEPLOY.md`. `docker compose config` válido, **mas as imagens não foram construídas** (sem daemon Docker no ambiente de desenvolvimento) e o Caddyfile não foi executado. |
+
+### Fora do que foi feito (continua em aberto)
+- Receita no caixa apenas no **repasse** do marketplace (hoje o caixa lança na data do pedido); contas a pagar/receber com vencimento.
+- Parsers de relatório da Amazon e da Shopee (dependem de relatórios reais).
+- Cálculo de frete por CEP/transportadora (hoje valor fixo configurável).
+- Contas de cliente, cupons, avaliações; newsletter é só visual.
+- Fotos próprias, textos institucionais, CNPJ e política de privacidade.
+
 ## Reaproveitar do repo atual
 `styles.css` + CSS inline → estilos da loja; `startGL` (abertura 3D) → componente React; `assets/logo-*`; SKUs/categorias (`proteina|creatina|pre|vitamina`) → seed.
 
