@@ -23,6 +23,7 @@ export function Layout({ usuario }: { usuario: string }) {
   const qc = useQueryClient()
   const [aberto, setAberto] = useState(false)
   const config = useQuery({ queryKey: ['config'], queryFn: () => api.get<Config>('/config') })
+  const alertas = useQuery({ queryKey: ['alertas'], queryFn: () => api.get<{ codigo: string; severidade: 'Info' | 'Alerta' | 'Erro'; mensagem: string; quantidade: number }[]>('/alertas'), refetchInterval: 60_000 })
 
   const sair = async () => {
     await api.post('/auth/logout')
@@ -75,6 +76,9 @@ export function Layout({ usuario }: { usuario: string }) {
               </Aviso>
             </div>
           )}
+          {alertas.data?.map((a) => (
+            <div key={a.codigo} className="mb-3"><Aviso tipo={a.severidade === 'Erro' ? 'erro' : 'alerta'}>{a.mensagem} <strong>({a.quantidade})</strong></Aviso></div>
+          ))}
           <Outlet />
         </main>
       </div>

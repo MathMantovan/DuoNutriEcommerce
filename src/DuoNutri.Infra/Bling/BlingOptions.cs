@@ -17,6 +17,15 @@ public class BlingOptions
     /// <summary>Deposito usado nos lancamentos de estoque (POST /estoques). Confirmar na doc/conta.</summary>
     public long? DepositoId { get; set; }
 
+    /// <summary>
+    /// Piloto de escrita: com ReadOnly=false e esta lista preenchida, so estes SKUs sao escritos no Bling
+    /// (cadastro, estoque e pedidos da loja). Vazia = todos. Env: BLING_SKUS_PILOTO (separados por virgula).
+    /// </summary>
+    public string[] SkusPiloto { get; set; } = [];
+
+    public bool PodeEscrever(string? sku) =>
+        !ReadOnly && (SkusPiloto.Length == 0 || SkusPiloto.Contains(sku ?? "", StringComparer.OrdinalIgnoreCase));
+
     public double RequestsPerSecond { get; set; } = 3;
     public int MaxRetries { get; set; } = 4;
     public int RetryBaseDelayMs { get; set; } = 1000;

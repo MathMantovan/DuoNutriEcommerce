@@ -68,6 +68,11 @@ public class MovimentacaoService(AppDbContext db, IBlingClient bling, SyncServic
         }
         var m = await db.Movimentacoes.Include(x => x.Produto).FirstOrDefaultAsync(x => x.Id == movimentacaoId, ct);
         if (m is null || m.BlingSyncStatus == SyncStatus.Ok) return;
+        if (!options.Value.PodeEscrever(m.Produto?.Sku))
+        {
+            log.LogInformation("SKU {Sku} fora do piloto de escrita: movimentacao {Id} mantida como pendente.", m.Produto?.Sku, movimentacaoId);
+            return;
+        }
 
         try
         {

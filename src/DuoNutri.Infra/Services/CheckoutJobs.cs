@@ -44,9 +44,10 @@ public class CheckoutJobs(CheckoutService checkout, AppDbContext db, SyncService
         var pl = await db.PedidosLoja.Include(p => p.Itens).FirstOrDefaultAsync(p => p.Id == pedidoLojaId, ct);
         if (pl is null || pl.Status != StatusPedidoLoja.Pago || pl.BlingStatus == StatusBling.Ok) return;      // idempotente
 
-        if (blingOpt.Value.ReadOnly)
+        if (pl.Itens.Any(i => !blingOpt.Value.PodeEscrever(i.Codigo)))
         {
-            pl.BlingStatus = StatusBling.Pendente; pl.BlingErro = "Modo somente leitura: pedido nao enviado ao Bling.";
+            pl.BlingStatus = StatusBling.Pendente;
+            pl.BlingErro = blingOpt.Value.ReadOnly ? "Modo somente leitura: pedido nao enviado ao Bling." : "Pedido com SKU fora do piloto de escrita: nao enviado ao Bling.";
             await db.SaveChangesAsync(ct);
             return;
         }

@@ -123,6 +123,7 @@ app.MapImportacoes();
 app.MapCatalogoAdmin();
 app.MapCatalogoLoja();
 app.MapCheckout();
+app.MapBlingWebhook();
 
 app.Run();
 
