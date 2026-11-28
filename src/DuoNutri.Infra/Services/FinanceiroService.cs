@@ -25,7 +25,7 @@ public class FinanceiroService(AppDbContext db, TimeProvider clock)
     public static readonly (string Nome, TipoLancamento Tipo)[] CategoriasPadrao =
     [
         ("Venda Direta / WhatsApp", TipoLancamento.Entrada), ("TikTok", TipoLancamento.Entrada),
-        ("Mercado Livre", TipoLancamento.Entrada), ("Amazon", TipoLancamento.Entrada), ("Shopee", TipoLancamento.Entrada),
+        ("Loja Própria", TipoLancamento.Entrada), ("Mercado Livre", TipoLancamento.Entrada), ("Amazon", TipoLancamento.Entrada), ("Shopee", TipoLancamento.Entrada),
         ("Reembolso / Estorno", TipoLancamento.Entrada), ("Aporte de Sócio", TipoLancamento.Entrada),
         ("Outras Entradas", TipoLancamento.Entrada),
         ("Compra de Mercadorias / Estoque", TipoLancamento.Saida), ("Embalagens e Papelaria", TipoLancamento.Saida),
@@ -117,7 +117,7 @@ public class FinanceiroService(AppDbContext db, TimeProvider clock)
         var catTaxas = cats.First(c => c.Nome == "Taxas e Comissões" && c.Tipo == TipoLancamento.Saida);
         var catOutras = cats.First(c => c.Nome == "Outras Entradas" && c.Tipo == TipoLancamento.Entrada);
 
-        var q = db.Pedidos.Include(p => p.Canal).Include(p => p.Financeiro).Where(p => p.Origem == OrigemPedido.Bling);
+        var q = db.Pedidos.Include(p => p.Canal).Include(p => p.Financeiro).Where(p => p.Origem != OrigemPedido.Local);
         if (desde is { } d) { var ini = Fuso.InicioDoDia(d); q = q.Where(p => p.Data >= ini); }
         var pedidos = await q.ToListAsync(ct);
         var ids = pedidos.Select(p => p.Id).ToList();

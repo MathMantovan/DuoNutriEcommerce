@@ -46,7 +46,7 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
         var existentes = await db.Canais.ToListAsync(ct);
         await foreach (var c in bling.ListarCanaisAsync(ct))
         {
-            var nome = Canais.Normalizar(c.Descricao);
+            var nome = _o.LojaProprioId == c.Id ? Canais.Loja : Canais.Normalizar(c.Descricao);
             var canal = existentes.FirstOrDefault(x => x.BlingLojaId == c.Id)
                         ?? existentes.FirstOrDefault(x => x.BlingLojaId == null && x.Nome == nome);
             if (canal is null)

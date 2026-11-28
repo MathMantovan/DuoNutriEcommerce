@@ -34,6 +34,9 @@ builder.Services.AddInfra(builder.Configuration);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = 429;
+    o.AddPolicy("checkout", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
     o.AddPolicy("login", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) }));
@@ -119,6 +122,7 @@ app.MapFinanceiro();
 app.MapImportacoes();
 app.MapCatalogoAdmin();
 app.MapCatalogoLoja();
+app.MapCheckout();
 
 app.Run();
 
@@ -127,6 +131,7 @@ static void AgendarJobs(WebApplication app)
     var m = app.Services.GetRequiredService<IRecurringJobManager>();
     var tz = DuoNutri.Infra.Fuso.Brasil;
     var o = new RecurringJobOptions { TimeZone = tz };
+    m.AddOrUpdate<DuoNutri.Infra.Services.CheckoutJobs>("expirar-reservas", j => j.ExpirarReservas(default), "*/5 * * * *", o);
     m.AddOrUpdate<SyncJobs>("sync-canais", j => j.Canais(default), Cron.Daily(3), o);
     m.AddOrUpdate<SyncJobs>("sync-produtos", j => j.Produtos(default), Cron.Hourly(), o);
     m.AddOrUpdate<SyncJobs>("sync-pedidos", j => j.Pedidos(default), "*/10 * * * *", o);

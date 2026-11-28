@@ -5,8 +5,8 @@ public enum SyncStatus { Pendente, Ok, Erro }
 public enum TipoLancamento { Entrada, Saida }
 public enum StatusLancamento { Pago, Pendente, Cancelado }
 public enum OrigemLancamento { Manual, Bling, Importacao, Pedido }
-public enum OrigemPedido { Bling, Local }
-public enum OrigemFinanceiro { Bling, Relatorio, Estimado }
+public enum OrigemPedido { Bling, Local, Loja }
+public enum OrigemFinanceiro { Bling, Relatorio, Estimado, Gateway }
 
 public class BlingToken
 {
@@ -264,10 +264,83 @@ public enum StatusReserva { Ativa, Confirmada, Liberada, Expirada }
 public class ReservaEstoque
 {
     public int Id { get; set; }
-    public int? PedidoId { get; set; }
+    /// <summary>Id do PedidoLoja dono da reserva.</summary>
+    public int PedidoLojaId { get; set; }
     public int ProdutoId { get; set; }
     public int Quantidade { get; set; }
     public StatusReserva Status { get; set; } = StatusReserva.Ativa;
     public DateTimeOffset CriadoEm { get; set; }
     public DateTimeOffset ExpiraEm { get; set; }
+}
+
+public enum StatusPedidoLoja { AguardandoPagamento, Pago, Cancelado, Expirado, Reembolsado }
+public enum MetodoPagamento { Pix, Cartao }
+
+/// <summary>Pedido do checkout da loja. O Pedido (financeiro/dashboards) so e criado quando o pagamento e aprovado.</summary>
+public class PedidoLoja
+{
+    public int Id { get; set; }
+    public string Numero { get; set; } = "";
+    /// <summary>Segredo para o cliente consultar o proprio pedido sem login.</summary>
+    public string Token { get; set; } = "";
+    public StatusPedidoLoja Status { get; set; } = StatusPedidoLoja.AguardandoPagamento;
+    public string? MotivoStatus { get; set; }
+    public string Nome { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Documento { get; set; } = "";
+    public string? Telefone { get; set; }
+    public string Cep { get; set; } = "";
+    public string Logradouro { get; set; } = "";
+    public string NumeroEndereco { get; set; } = "";
+    public string? Complemento { get; set; }
+    public string Bairro { get; set; } = "";
+    public string Cidade { get; set; } = "";
+    public string Uf { get; set; } = "";
+    public decimal Subtotal { get; set; }
+    public decimal Frete { get; set; }
+    public decimal Total { get; set; }
+    public MetodoPagamento Metodo { get; set; }
+    public int Parcelas { get; set; } = 1;
+    public string? PagamentoId { get; set; }
+    public string? PixCopiaECola { get; set; }
+    public string? PixQrCodeBase64 { get; set; }
+    public DateTimeOffset? PixExpiraEm { get; set; }
+    public DateTimeOffset CriadoEm { get; set; }
+    public DateTimeOffset ExpiraEm { get; set; }
+    public DateTimeOffset? PagoEm { get; set; }
+    /// <summary>Pedido financeiro criado apos a aprovacao.</summary>
+    public int? PedidoId { get; set; }
+    public StatusBling BlingStatus { get; set; } = StatusBling.Pendente;
+    public string? BlingErro { get; set; }
+    public List<PedidoLojaItem> Itens { get; set; } = [];
+}
+
+public class PedidoLojaItem
+{
+    public int Id { get; set; }
+    public int PedidoLojaId { get; set; }
+    public int ProdutoId { get; set; }
+    public string Codigo { get; set; } = "";
+    public string Descricao { get; set; } = "";
+    public int Quantidade { get; set; }
+    public decimal ValorUnitario { get; set; }
+}
+
+public static class Documento
+{
+    public static string Digitos(string? s) => new((s ?? "").Where(char.IsDigit).ToArray());
+
+    public static bool CpfValido(string? cpf)
+    {
+        var d = Digitos(cpf);
+        if (d.Length != 11 || d.Distinct().Count() == 1) return false;
+        for (var t = 9; t < 11; t++)
+        {
+            var soma = 0;
+            for (var i = 0; i < t; i++) soma += (d[i] - '0') * (t + 1 - i);
+            var dv = soma * 10 % 11 % 10;
+            if (dv != d[t] - '0') return false;
+        }
+        return true;
+    }
 }

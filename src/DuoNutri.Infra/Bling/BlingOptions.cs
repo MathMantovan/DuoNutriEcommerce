@@ -29,5 +29,8 @@ public class BlingOptions
     /// </summary>
     public long[] SituacaoCanceladaIds { get; set; } = [12];
 
+    /// <summary>Id da loja do e-commerce proprio no Bling (Multilojas); mapeia para o canal "Loja Propria".</summary>
+    public long? LojaProprioId { get; set; }
+
     public int CargaInicialDias { get; set; } = 90;
 }

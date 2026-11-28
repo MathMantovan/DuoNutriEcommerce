@@ -13,8 +13,8 @@ public class DbSeeder(AppDbContext db, FinanceiroService financeiro, TimeProvide
     {
         await financeiro.GarantirCategoriasAsync(ct);
         var nomes = await db.Canais.Select(c => c.Nome).ToListAsync(ct);
-        foreach (var n in Marketplaces.Append(Canais.VendaDireta).Where(n => !nomes.Contains(n)))
-            db.Canais.Add(new Canal { Nome = n, Tipo = n == Canais.VendaDireta ? "direta" : "marketplace" });
+        foreach (var n in Marketplaces.Append(Canais.VendaDireta).Append(Canais.Loja).Where(n => !nomes.Contains(n)))
+            db.Canais.Add(new Canal { Nome = n, Tipo = n == Canais.VendaDireta ? "direta" : n == Canais.Loja ? "loja" : "marketplace" });
         await db.SaveChangesAsync(ct);
     }
 

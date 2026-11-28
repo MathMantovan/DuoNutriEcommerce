@@ -392,12 +392,12 @@ public class FinanceiroEVendaDiretaTests
     }
 
     [Fact]
-    public async Task Base_traz_as_categorias_da_planilha_e_os_5_canais()
+    public async Task Base_traz_as_categorias_da_planilha_e_os_6_canais()
     {
         var (db, _, _, _) = await Criar();
         (await db.Categorias.CountAsync()).Should().Be(FinanceiroService.CategoriasPadrao.Length);
         (await db.Canais.Select(c => c.Nome).ToListAsync()).Should()
-            .BeEquivalentTo("Amazon", "Mercado Livre", "TikTok", "Shopee", Canais.VendaDireta);
+            .BeEquivalentTo("Amazon", "Mercado Livre", "TikTok", "Shopee", Canais.VendaDireta, Canais.Loja);
     }
 
     [Fact]

@@ -13,6 +13,7 @@ import Login from './pages/Login'
 import Margem from './pages/Margem'
 import Movimentacoes from './pages/Movimentacoes'
 import Pedidos from './pages/Pedidos'
+import PedidosLoja from './pages/PedidosLoja'
 import VendasDiretas from './pages/VendasDiretas'
 import Visao from './pages/Visao'
 
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="movimentacoes" element={<Movimentacoes />} />
         <Route path="vendas-diretas" element={<VendasDiretas />} />
         <Route path="pedidos" element={<Pedidos />} />
+        <Route path="pedidos-loja" element={<PedidosLoja />} />
         <Route path="financeiro" element={<Financeiro />} />
         <Route path="margem" element={<Margem />} />
         <Route path="importacoes" element={<Importacoes />} />

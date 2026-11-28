@@ -534,6 +534,164 @@ namespace DuoNutri.Infra.Data.Migrations
                     b.ToTable("pedido_itens", (string)null);
                 });
 
+            modelBuilder.Entity("DuoNutri.Core.PedidoLoja", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Bairro")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("BlingErro")
+                        .HasColumnType("text");
+
+                    b.Property<int>("BlingStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Cep")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Cidade")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Complemento")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Documento")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Frete")
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<string>("Logradouro")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Metodo")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("MotivoStatus")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Numero")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("NumeroEndereco")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PagamentoId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("PagoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Parcelas")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PedidoId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PixCopiaECola")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("PixExpiraEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PixQrCodeBase64")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<string>("Telefone")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<decimal>("Total")
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<string>("Uf")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Numero")
+                        .IsUnique();
+
+                    b.HasIndex("PagamentoId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("pedidos_loja", (string)null);
+                });
+
+            modelBuilder.Entity("DuoNutri.Core.PedidoLojaItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("PedidoLojaId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProdutoId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("ValorUnitario")
+                        .HasColumnType("numeric(12,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PedidoLojaId");
+
+                    b.ToTable("pedido_loja_itens", (string)null);
+                });
+
             modelBuilder.Entity("DuoNutri.Core.ProductImage", b =>
                 {
                     b.Property<int>("Id")
@@ -642,7 +800,7 @@ namespace DuoNutri.Infra.Data.Migrations
                     b.Property<DateTimeOffset>("ExpiraEm")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int?>("PedidoId")
+                    b.Property<int>("PedidoLojaId")
                         .HasColumnType("integer");
 
                     b.Property<int>("ProdutoId")
@@ -656,7 +814,7 @@ namespace DuoNutri.Infra.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PedidoId");
+                    b.HasIndex("PedidoLojaId");
 
                     b.HasIndex("ProdutoId", "Status");
 
@@ -810,6 +968,15 @@ namespace DuoNutri.Infra.Data.Migrations
                     b.Navigation("Produto");
                 });
 
+            modelBuilder.Entity("DuoNutri.Core.PedidoLojaItem", b =>
+                {
+                    b.HasOne("DuoNutri.Core.PedidoLoja", null)
+                        .WithMany("Itens")
+                        .HasForeignKey("PedidoLojaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DuoNutri.Core.ProductImage", b =>
                 {
                     b.HasOne("DuoNutri.Core.CatalogProduct", null)
@@ -847,6 +1014,11 @@ namespace DuoNutri.Infra.Data.Migrations
                 {
                     b.Navigation("Financeiro");
 
+                    b.Navigation("Itens");
+                });
+
+            modelBuilder.Entity("DuoNutri.Core.PedidoLoja", b =>
+                {
                     b.Navigation("Itens");
                 });
 #pragma warning restore 612, 618

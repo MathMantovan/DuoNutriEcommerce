@@ -55,6 +55,15 @@ public static class DependencyInjection
         s.AddScoped<FinanceiroService>();
         s.AddScoped<VendaDiretaService>();
         s.AddScoped<ImportacaoService>();
+        s.Configure<DuoNutri.Infra.Pagamentos.MercadoPagoOptions>(cfg.GetSection(DuoNutri.Infra.Pagamentos.MercadoPagoOptions.Secao));
+        s.Configure<DuoNutri.Infra.Email.EmailOptions>(cfg.GetSection(DuoNutri.Infra.Email.EmailOptions.Secao));
+        if (!string.IsNullOrWhiteSpace(cfg["MercadoPago:AccessToken"]))
+            s.AddHttpClient<DuoNutri.Infra.Pagamentos.IPaymentGateway, DuoNutri.Infra.Pagamentos.MercadoPagoGateway>(c => c.Timeout = TimeSpan.FromSeconds(30));
+        else
+            s.AddSingleton<DuoNutri.Infra.Pagamentos.IPaymentGateway, DuoNutri.Infra.Pagamentos.FakePaymentGateway>();   // dev/testes
+        s.AddSingleton<DuoNutri.Infra.Email.IEmailSender, DuoNutri.Infra.Email.SmtpEmailSender>();
+        s.AddScoped<CheckoutService>();
+        s.AddScoped<CheckoutJobs>();
         s.AddScoped<CatalogoService>();
         s.AddScoped<CatalogoJobs>();
         s.AddScoped<DbSeeder>();
@@ -70,6 +79,7 @@ public static class DependencyInjection
         if (V("BLING_REDIRECT_URI") is { Length: > 0 } uri) o.RedirectUri = uri;
         if (bool.TryParse(V("BLING_READ_ONLY"), out var ro)) o.ReadOnly = ro;
         if (long.TryParse(V("BLING_DEPOSITO_ID"), out var dep)) o.DepositoId = dep;
+        if (long.TryParse(V("BLING_LOJA_PROPRIO_ID"), out var lp)) o.LojaProprioId = lp;
         if (double.TryParse(V("BLING_REQUESTS_PER_SECOND"), System.Globalization.CultureInfo.InvariantCulture, out var rps)) o.RequestsPerSecond = rps;
     }
 }

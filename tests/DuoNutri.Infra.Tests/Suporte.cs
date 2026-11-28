@@ -38,7 +38,7 @@ public static class Infra
 
     /// <summary>Container de DI completo (Infra) com banco em memoria e handlers HTTP fakes.</summary>
     public static ServiceProvider Container(HandlerFake? api = null, HandlerFake? auth = null, TimeProvider? relogio = null,
-        Dictionary<string, string?>? cfg = null)
+        Dictionary<string, string?>? cfg = null, Action<IServiceCollection>? ajustar = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -50,6 +50,7 @@ public static class Infra
 
         var s = new ServiceCollection();
         s.AddLogging();
+        s.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(config);
         s.AddInfra(config);
         var nome = Guid.NewGuid().ToString();
         s.RemoveAll<DbContextOptions<AppDbContext>>();
@@ -62,6 +63,7 @@ public static class Infra
                 .ConfigurePrimaryHttpMessageHandler(() => api);
         if (auth is not null)
             s.AddHttpClient(DuoNutri.Infra.Bling.BlingTokenService.ClienteAuth).ConfigurePrimaryHttpMessageHandler(() => auth);
+        ajustar?.Invoke(s);
         return s.BuildServiceProvider();
     }
 }

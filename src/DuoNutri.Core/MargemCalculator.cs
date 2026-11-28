@@ -60,6 +60,7 @@ public static class Cobertura
 public static class Canais
 {
     public const string VendaDireta = "Venda Direta/WhatsApp";
+    public const string Loja = "Loja Própria";
 
     /// <summary>Mapeia o nome vindo do Bling para o nome canonico do marketplace.</summary>
     public static string Normalizar(string? nome)

@@ -23,6 +23,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<SkuVitrine> SkusVitrine => Set<SkuVitrine>();
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
     public DbSet<ReservaEstoque> ReservasEstoque => Set<ReservaEstoque>();
+    public DbSet<PedidoLoja> PedidosLoja => Set<PedidoLoja>();
+    public DbSet<PedidoLojaItem> PedidoLojaItens => Set<PedidoLojaItem>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -75,8 +77,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.ToTable("reservas_estoque");
             e.HasIndex(x => new { x.ProdutoId, x.Status });
-            e.HasIndex(x => x.PedidoId);
+            e.HasIndex(x => x.PedidoLojaId);
         });
+        m.Entity<PedidoLoja>(e =>
+        {
+            e.ToTable("pedidos_loja");
+            e.HasIndex(x => x.Numero).IsUnique();
+            e.HasIndex(x => x.PagamentoId);
+            e.HasIndex(x => x.Status);
+            e.Property(x => x.Numero).HasMaxLength(30);
+            e.Property(x => x.Token).HasMaxLength(64);
+            e.HasMany(x => x.Itens).WithOne().HasForeignKey(x => x.PedidoLojaId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<PedidoLojaItem>(e => e.ToTable("pedido_loja_itens"));
         m.Entity<ProductImage>(e => { e.ToTable("product_images"); e.Property(x => x.Url).HasMaxLength(500); });
 
         m.Entity<EstoqueSaldo>(e =>

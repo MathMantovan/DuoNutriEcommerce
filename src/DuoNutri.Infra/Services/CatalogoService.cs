@@ -170,7 +170,7 @@ public class CatalogoService(AppDbContext db, TimeProvider clock)
         var seg = await db.SkusVitrine.Where(s => ids.Contains(s.ProdutoId)).ToDictionaryAsync(s => s.ProdutoId, s => s.EstoqueSeguranca, ct);
         var agora = clock.GetUtcNow();
         var reservas = await db.ReservasEstoque
-            .Where(r => ids.Contains(r.ProdutoId) && r.Status == StatusReserva.Ativa && r.ExpiraEm > agora)
+            .Where(r => ids.Contains(r.ProdutoId) && ((r.Status == StatusReserva.Ativa && r.ExpiraEm > agora) || r.Status == StatusReserva.Confirmada))
             .GroupBy(r => r.ProdutoId).Select(g => new { g.Key, Q = g.Sum(r => r.Quantidade) })
             .ToDictionaryAsync(x => x.Key, x => x.Q, ct);
         return ids.ToDictionary(id => id, id => EstoqueVitrine.Disponivel(saldos.GetValueOrDefault(id), seg.GetValueOrDefault(id), reservas.GetValueOrDefault(id)));
