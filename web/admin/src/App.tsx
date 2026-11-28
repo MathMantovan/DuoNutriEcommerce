@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Carregando } from './components/ui'
 import { api } from './lib/api'
+import Catalogo from './pages/Catalogo'
 import Configuracoes from './pages/Configuracoes'
 import Estoque from './pages/Estoque'
 import Financeiro from './pages/Financeiro'
@@ -32,6 +33,7 @@ export default function App() {
     <Routes>
       <Route element={<Layout usuario={me.data.usuario} />}>
         <Route index element={<Visao />} />
+        <Route path="catalogo" element={<Catalogo />} />
         <Route path="estoque" element={<Estoque />} />
         <Route path="movimentacoes" element={<Movimentacoes />} />
         <Route path="vendas-diretas" element={<VendasDiretas />} />

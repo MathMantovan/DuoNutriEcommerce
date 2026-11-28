@@ -7,6 +7,7 @@ import { Aviso, cx } from './ui'
 
 const MENU = [
   { to: '/', rotulo: 'Visão geral', fim: true },
+  { to: '/catalogo', rotulo: 'Catálogo' },
   { to: '/estoque', rotulo: 'Estoque' },
   { to: '/movimentacoes', rotulo: 'Movimentações' },
   { to: '/vendas-diretas', rotulo: 'Vendas diretas' },
