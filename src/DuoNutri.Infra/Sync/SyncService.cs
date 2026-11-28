@@ -115,9 +115,8 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
             var situacao = NomeSituacao(r.Situacao);
 
             // Sem mudanca de situacao/total e com itens ja gravados: evita a chamada de detalhe.
-            if (pedido is not null && pedido.Situacao == situacao && pedido.Total == r.Total && pedido.Itens.Count > 0)
-                continue;
-
+            // O Bling so devolve na listagem pedidos alterados desde o cursor: sempre rebusca o detalhe
+            // (itens, frete e desconto podem mudar sem alterar situacao/total).
             var d = await bling.ObterPedidoAsync(r.Id, ct);
             if (d is null) continue;
 
@@ -191,8 +190,8 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
     private string NomeSituacao(BlingSituacao? s)
     {
         if (s is null) return "Desconhecida";
+        if (s.Id is { } cid && _o.SituacaoCanceladaIds.Contains(cid)) return "Cancelado";
         if (!string.IsNullOrWhiteSpace(s.Nome)) return s.Nome!;
-        if (s.Id is { } id && _o.SituacaoCanceladaIds.Contains(id)) return "Cancelado";
         return s.Id is null ? "Desconhecida" : $"Situacao {s.Id}";
     }
 

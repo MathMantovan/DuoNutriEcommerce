@@ -29,6 +29,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     protected override void OnModelCreating(ModelBuilder m)
     {
         m.Entity<BlingToken>().ToTable("bling_tokens");
+        m.Entity<BlingToken>().Property(t => t.AccessToken).HasConversion(TokenProtector.Converter);
+        m.Entity<BlingToken>().Property(t => t.RefreshToken).HasConversion(TokenProtector.Converter);
 
         m.Entity<Canal>(e =>
         {

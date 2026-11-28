@@ -99,7 +99,7 @@ public class SyncServiceTests
         r1.Inseridos.Should().Be(2);
         var r2 = await sync.SyncPedidosAsync();
         r2.Inseridos.Should().Be(0);
-        bling.DetalhesConsultados.Should().Be(2, "pedidos sem mudanca nao precisam de nova chamada de detalhe");
+        bling.DetalhesConsultados.Should().Be(4, "todo pedido listado como alterado tem o detalhe rebuscado (itens/frete podem mudar sem mudar total)");
 
         (await db.Pedidos.CountAsync()).Should().Be(2);
         var p = await db.Pedidos.Include(x => x.Itens).Include(x => x.Canal).SingleAsync(x => x.BlingId == 10);

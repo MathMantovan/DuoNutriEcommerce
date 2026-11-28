@@ -33,7 +33,7 @@ public static class AuthEndpoints
             var id = new ClaimsIdentity([new Claim(ClaimTypes.Name, admin.Username)], CookieAuthenticationDefaults.AuthenticationScheme);
             await ctx.SignInAsync(new ClaimsPrincipal(id), new AuthenticationProperties { IsPersistent = true });
             return Results.Ok(new { usuario = admin.Username });
-        }).AllowAnonymous();
+        }).AllowAnonymous().RequireRateLimiting("login");
 
         app.MapPost("/auth/logout", async (HttpContext ctx) =>
         {
