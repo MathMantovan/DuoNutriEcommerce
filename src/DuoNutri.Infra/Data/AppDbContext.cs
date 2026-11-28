@@ -19,6 +19,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Categoria> Categorias => Set<Categoria>();
     public DbSet<Lancamento> Lancamentos => Set<Lancamento>();
     public DbSet<Importacao> Importacoes => Set<Importacao>();
+    public DbSet<CatalogProduct> CatalogProducts => Set<CatalogProduct>();
+    public DbSet<SkuVitrine> SkusVitrine => Set<SkuVitrine>();
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+    public DbSet<ReservaEstoque> ReservasEstoque => Set<ReservaEstoque>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -48,6 +52,32 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Sku).HasMaxLength(100);
             e.Property(x => x.Nome).HasMaxLength(300);
         });
+
+        m.Entity<CatalogProduct>(e =>
+        {
+            e.ToTable("catalog_products");
+            e.HasIndex(x => x.Slug).IsUnique();
+            e.Property(x => x.Slug).HasMaxLength(200);
+            e.Property(x => x.Nome).HasMaxLength(300);
+            e.Property(x => x.Marca).HasMaxLength(100);
+            e.Property(x => x.Categoria).HasMaxLength(50);
+            e.HasMany(x => x.Skus).WithOne().HasForeignKey(x => x.CatalogProductId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Imagens).WithOne().HasForeignKey(x => x.CatalogProductId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<SkuVitrine>(e =>
+        {
+            e.ToTable("sku_vitrine");
+            e.HasIndex(x => x.ProdutoId).IsUnique();
+            e.HasOne(x => x.Produto).WithMany().HasForeignKey(x => x.ProdutoId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Rotulo).HasMaxLength(100);
+        });
+        m.Entity<ReservaEstoque>(e =>
+        {
+            e.ToTable("reservas_estoque");
+            e.HasIndex(x => new { x.ProdutoId, x.Status });
+            e.HasIndex(x => x.PedidoId);
+        });
+        m.Entity<ProductImage>(e => { e.ToTable("product_images"); e.Property(x => x.Url).HasMaxLength(500); });
 
         m.Entity<EstoqueSaldo>(e =>
         {

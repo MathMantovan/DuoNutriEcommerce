@@ -36,7 +36,17 @@ public class Produto
     public int EstoqueMinimo { get; set; }
     public bool Ativo { get; set; } = true;
     public DateTimeOffset AtualizadoEm { get; set; }
+    public string? Ean { get; set; }
+    public int? PesoGramas { get; set; }
+    public int? AlturaCm { get; set; }
+    public int? LarguraCm { get; set; }
+    public int? ComprimentoCm { get; set; }
+    /// <summary>Situacao do cadastro no Bling para SKUs criados no admin.</summary>
+    public StatusBling StatusBling { get; set; } = StatusBling.Ok;
+    public string? BlingErro { get; set; }
 }
+
+public enum StatusBling { Ok, Pendente, Erro }
 
 public class EstoqueSaldo
 {
@@ -181,4 +191,83 @@ public class Importacao
     public string? Detalhes { get; set; }
     public DateTimeOffset CriadoEm { get; set; }
     public string CriadoPor { get; set; } = "";
+}
+
+/// <summary>Ficha de vitrine (loja): agrupa SKUs. Estoque e cadastro do SKU vem do Bling.</summary>
+public class CatalogProduct
+{
+    public int Id { get; set; }
+    public string Slug { get; set; } = "";
+    public string Nome { get; set; } = "";
+    public string Descricao { get; set; } = "";
+    public string Marca { get; set; } = "";
+    /// <summary>proteina | creatina | pre | vitamina | kit ...</summary>
+    public string Categoria { get; set; } = "";
+    public string? SeoTitulo { get; set; }
+    public string? SeoDescricao { get; set; }
+    public bool Publicado { get; set; }
+    public DateTimeOffset CriadoEm { get; set; }
+    public DateTimeOffset AtualizadoEm { get; set; }
+    public List<SkuVitrine> Skus { get; set; } = [];
+    public List<ProductImage> Imagens { get; set; } = [];
+}
+
+public class SkuVitrine
+{
+    public int Id { get; set; }
+    public int CatalogProductId { get; set; }
+    public int ProdutoId { get; set; }
+    public Produto? Produto { get; set; }
+    /// <summary>Texto exibido na variante (ex.: "Chocolate 900 g").</summary>
+    public string Rotulo { get; set; } = "";
+    public decimal Preco { get; set; }
+    public decimal? PrecoDe { get; set; }
+    public int EstoqueSeguranca { get; set; }
+    public int Ordem { get; set; }
+    public bool Ativo { get; set; } = true;
+}
+
+public class ProductImage
+{
+    public int Id { get; set; }
+    public int CatalogProductId { get; set; }
+    public string Url { get; set; } = "";
+    public string Alt { get; set; } = "";
+    public int Ordem { get; set; }
+}
+
+public static class EstoqueVitrine
+{
+    /// <summary>Disponivel na loja = saldo do Bling - estoque de seguranca - reservas abertas (nunca negativo).</summary>
+    public static int Disponivel(decimal saldoBling, int seguranca, int reservado) =>
+        (int)Math.Max(0, Math.Floor(saldoBling) - seguranca - reservado);
+}
+
+public static class Slug
+{
+    public static string De(string texto)
+    {
+        var norm = texto.Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder();
+        foreach (var c in norm)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+            sb.Append(char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : '-');
+        }
+        return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), "-{2,}", "-").Trim('-');
+    }
+}
+
+public enum StatusReserva { Ativa, Confirmada, Liberada, Expirada }
+
+/// <summary>Reserva de estoque enquanto o pagamento do checkout nao e confirmado.</summary>
+public class ReservaEstoque
+{
+    public int Id { get; set; }
+    public int? PedidoId { get; set; }
+    public int ProdutoId { get; set; }
+    public int Quantidade { get; set; }
+    public StatusReserva Status { get; set; } = StatusReserva.Ativa;
+    public DateTimeOffset CriadoEm { get; set; }
+    public DateTimeOffset ExpiraEm { get; set; }
 }

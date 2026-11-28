@@ -28,6 +28,20 @@ public class ClienteBlingFake : IBlingClient
     public IAsyncEnumerable<BlingProduto> ListarProdutosAsync(DateTime? a, CancellationToken ct = default) => De(Produtos);
     public IAsyncEnumerable<BlingSaldo> ListarSaldosAsync(IEnumerable<long> ids, CancellationToken ct = default) => De(Saldos.Where(s => ids.Contains(s.Produto!.Id!.Value)));
     public IAsyncEnumerable<BlingCanal> ListarCanaisAsync(CancellationToken ct = default) => De(Canais);
+    public List<BlingProdutoNovo> ProdutosCriados { get; } = [];
+    public List<BlingPedidoNovo> PedidosCriados { get; } = [];
+    public bool FalharAoCriar { get; set; }
+    public long ProximoId { get; set; } = 5000;
+    public Task<long> CriarProdutoAsync(BlingProdutoNovo p, CancellationToken ct = default)
+    {
+        if (FalharAoCriar) throw new BlingException("Bling fora do ar", 500);
+        ProdutosCriados.Add(p); return Task.FromResult(++ProximoId);
+    }
+    public Task<long> CriarPedidoVendaAsync(BlingPedidoNovo p, CancellationToken ct = default)
+    {
+        if (FalharAoCriar) throw new BlingException("Bling fora do ar", 500);
+        PedidosCriados.Add(p); return Task.FromResult(++ProximoId);
+    }
     public Task LancarEstoqueAsync(long p, char op, decimal q, decimal? c, string? o, CancellationToken ct = default)
     {
         if (FalharAoLancar) throw new BlingException("Bling fora do ar", 500);

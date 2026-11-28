@@ -70,6 +70,9 @@ var app = builder.Build();
 
 app.UseSerilogRequestLogging();
 app.UseRateLimiter();
+var pastaMedia = Path.GetFullPath(app.Configuration["Media:Pasta"] ?? "media");
+Directory.CreateDirectory(pastaMedia);
+app.UseStaticFiles(new StaticFileOptions { FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(pastaMedia), RequestPath = "/media" });
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -87,6 +90,7 @@ using (var scope = app.Services.CreateScope())
     {
         var seeder = scope.ServiceProvider.GetRequiredService<DbSeeder>();
         await seeder.GarantirBaseAsync();
+        if (app.Configuration.GetValue<bool>("SEED_VITRINE")) await seeder.SeedVitrineAsync();
         if (app.Configuration.GetValue<bool>("SEED_FAKE_DATA")) await seeder.SeedFicticioAsync();
     }
 }
@@ -113,6 +117,8 @@ app.MapEstoque();
 app.MapDashboard();
 app.MapFinanceiro();
 app.MapImportacoes();
+app.MapCatalogoAdmin();
+app.MapCatalogoLoja();
 
 app.Run();
 

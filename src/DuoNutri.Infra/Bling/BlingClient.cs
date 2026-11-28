@@ -14,6 +14,10 @@ public interface IBlingClient
     IAsyncEnumerable<BlingSaldo> ListarSaldosAsync(IEnumerable<long> idsProdutos, CancellationToken ct = default);
     IAsyncEnumerable<BlingCanal> ListarCanaisAsync(CancellationToken ct = default);
     Task LancarEstoqueAsync(long produtoId, char operacao, decimal quantidade, decimal? custo, string? observacao, CancellationToken ct = default);
+    /// <summary>POST /produtos. Devolve o id do produto criado no Bling.</summary>
+    Task<long> CriarProdutoAsync(BlingProdutoNovo produto, CancellationToken ct = default);
+    /// <summary>POST /pedidos/vendas. Devolve o id do pedido criado no Bling.</summary>
+    Task<long> CriarPedidoVendaAsync(BlingPedidoNovo pedido, CancellationToken ct = default);
 }
 
 public class BlingClient(HttpClient http, IOptions<BlingOptions> options) : IBlingClient
@@ -76,6 +80,57 @@ public class BlingClient(HttpClient http, IOptions<BlingOptions> options) : IBli
         using var resp = await http.SendAsync(req, ct);
         if (!resp.IsSuccessStatusCode)
             throw new BlingException($"POST /estoques falhou (HTTP {(int)resp.StatusCode}): {await Resumo(resp, ct)}", (int)resp.StatusCode);
+    }
+
+    public async Task<long> CriarProdutoAsync(BlingProdutoNovo p, CancellationToken ct = default)
+    {
+        var corpo = new Dictionary<string, object?>
+        {
+            ["nome"] = p.Nome, ["codigo"] = p.Codigo, ["preco"] = p.Preco,
+            ["tipo"] = "P", ["situacao"] = "A", ["formato"] = "S",
+            ["gtin"] = p.Gtin,
+            ["pesoBruto"] = p.PesoGramas is { } g ? g / 1000m : null,
+            ["dimensoes"] = new { largura = p.LarguraCm, altura = p.AlturaCm, profundidade = p.ComprimentoCm },
+        };
+        return await PostCriarAsync("/produtos", corpo, ct);
+    }
+
+    public async Task<long> CriarPedidoVendaAsync(BlingPedidoNovo p, CancellationToken ct = default)
+    {
+        var c = p.Contato;
+        var corpo = new Dictionary<string, object?>
+        {
+            ["numeroLoja"] = p.NumeroLoja,
+            ["data"] = p.Data.ToString("yyyy-MM-dd"),
+            ["loja"] = p.LojaId is { } l ? new { id = l } : null,
+            ["contato"] = new
+            {
+                nome = c.Nome, numeroDocumento = c.Documento, email = c.Email, telefone = c.Telefone,
+                endereco = new { endereco = c.Endereco, numero = c.Numero, complemento = c.Complemento, bairro = c.Bairro, cep = c.Cep, municipio = c.Cidade, uf = c.Uf },
+            },
+            ["itens"] = p.Itens.Select(i => new
+            {
+                codigo = i.Codigo, descricao = i.Descricao, quantidade = i.Quantidade, valor = i.Valor,
+                produto = i.ProdutoId is { } pid ? new { id = pid } : null,
+            }).ToList(),
+            ["transporte"] = new { frete = p.Frete },
+            ["desconto"] = new { valor = p.Desconto, unidade = "REAL" },
+            ["observacoes"] = p.Observacoes,
+        };
+        return await PostCriarAsync("/pedidos/vendas", corpo, ct);
+    }
+
+    private async Task<long> PostCriarAsync(string caminho, object corpo, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, Url(caminho))
+        {
+            Content = new StringContent(JsonSerializer.Serialize(corpo, Json), Encoding.UTF8, "application/json"),
+        };
+        using var resp = await http.SendAsync(req, ct);
+        if (!resp.IsSuccessStatusCode)
+            throw new BlingException($"POST {caminho} falhou (HTTP {(int)resp.StatusCode}): {await Resumo(resp, ct)}", (int)resp.StatusCode);
+        var r = await resp.Content.ReadFromJsonAsync<BlingCriado>(Json, ct);
+        return r?.Data?.Id ?? throw new BlingException($"POST {caminho}: resposta sem id.", (int)resp.StatusCode);
     }
 
     private async IAsyncEnumerable<T> Paginar<T>(string caminho, List<string> filtros, [EnumeratorCancellation] CancellationToken ct)

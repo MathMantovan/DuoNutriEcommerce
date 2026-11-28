@@ -55,6 +55,8 @@ public static class DependencyInjection
         s.AddScoped<FinanceiroService>();
         s.AddScoped<VendaDiretaService>();
         s.AddScoped<ImportacaoService>();
+        s.AddScoped<CatalogoService>();
+        s.AddScoped<CatalogoJobs>();
         s.AddScoped<DbSeeder>();
         return s;
     }

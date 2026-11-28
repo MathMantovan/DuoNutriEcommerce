@@ -18,6 +18,35 @@ public class DbSeeder(AppDbContext db, FinanceiroService financeiro, TimeProvide
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>Vitrine inicial (8 SKUs do prototipo). SEED_VITRINE=true. Idempotente por slug.</summary>
+    public async Task SeedVitrineAsync(CancellationToken ct = default)
+    {
+        var agora = clock.GetUtcNow();
+        var itens = new (string slug, string nome, string cat, string marca, string sku, string rotulo, decimal preco)[]
+        {
+            ("whey-protein-isolado", "Whey Protein Isolado", "proteina", "DUO NUTRI", "DN-001", "900 g", 199.90m),
+            ("creatina-monohidratada", "Creatina Monohidratada", "creatina", "DUO NUTRI", "DN-002", "300 g", 89.90m),
+            ("pre-treino", "Pré-treino", "pre", "DUO NUTRI", "DN-003", "300 g", 99.90m),
+            ("multivitaminico", "Multivitamínico", "vitamina", "DUO NUTRI", "DN-004", "60 cápsulas", 49.90m),
+            ("whey-protein-concentrado", "Whey Protein Concentrado", "proteina", "DUO NUTRI", "DN-005", "900 g", 129.90m),
+            ("omega-3", "Ômega 3", "vitamina", "DUO NUTRI", "DN-006", "120 cápsulas", 74.90m),
+            ("cafeina-210-mg", "Cafeína 210 mg", "pre", "DUO NUTRI", "DN-007", "60 cápsulas", 39.90m),
+            ("kit-whey-creatina", "Kit Whey + Creatina", "creatina", "DUO NUTRI", "DN-008", "kit", 269.90m),
+        };
+        foreach (var i in itens)
+        {
+            if (await db.CatalogProducts.AnyAsync(p => p.Slug == i.slug, ct)) continue;
+            var prod = new Produto { Sku = i.sku, Nome = i.nome, Ativo = true, AtualizadoEm = agora, StatusBling = StatusBling.Pendente };
+            db.CatalogProducts.Add(new CatalogProduct
+            {
+                Slug = i.slug, Nome = i.nome, Categoria = i.cat, Marca = i.marca, Descricao = "", Publicado = true,
+                CriadoEm = agora, AtualizadoEm = agora,
+                Skus = [new SkuVitrine { Produto = prod, Rotulo = i.rotulo, Preco = i.preco }],
+            });
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
     /// <summary>Dados ficticios para desenvolver o front sem o Bling (SEED_FAKE_DATA=true). Deterministico.</summary>
     public async Task SeedFicticioAsync(CancellationToken ct = default)
     {

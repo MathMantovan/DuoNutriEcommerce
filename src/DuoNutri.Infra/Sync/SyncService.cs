@@ -74,8 +74,12 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
         {
             if (!porBling.TryGetValue(p.Id, out var prod))
             {
-                prod = new Produto { BlingId = p.Id };
-                db.Produtos.Add(prod); porBling[p.Id] = prod; ins++;
+                // SKU criado no admin que ja existe no Bling: adota em vez de duplicar.
+                prod = p.Codigo is { Length: > 0 } cod
+                    ? await db.Produtos.FirstOrDefaultAsync(x => x.BlingId == null && x.Sku == cod, ct) : null;
+                if (prod is null) { prod = new Produto(); db.Produtos.Add(prod); ins++; } else upd++;
+                prod.BlingId = p.Id; prod.StatusBling = StatusBling.Ok; prod.BlingErro = null;
+                porBling[p.Id] = prod;
             }
             else upd++;
             // PrecoCusto e EstoqueMinimo sao do sistema: o sync nunca sobrescreve.

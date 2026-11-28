@@ -105,3 +105,25 @@ public class BlingException(string message, int? status = null) : Exception(mess
 {
     public int? StatusCode { get; } = status;
 }
+
+/// <summary>Corpo minimo de POST /produtos (confirmar campos obrigatorios na doc/conta Bling).</summary>
+public record BlingProdutoNovo(string Codigo, string Nome, decimal Preco, string? Gtin, int? PesoGramas, int? AlturaCm, int? LarguraCm, int? ComprimentoCm);
+
+public record BlingItemNovo(long? ProdutoId, string Codigo, string Descricao, decimal Quantidade, decimal Valor);
+
+public record BlingContatoNovo(string Nome, string? Documento, string? Email, string? Telefone,
+    string? Cep, string? Endereco, string? Numero, string? Complemento, string? Bairro, string? Cidade, string? Uf);
+
+/// <summary>Corpo de POST /pedidos/vendas para pedido pago da loja propria.</summary>
+public record BlingPedidoNovo(string NumeroLoja, DateTime Data, long? LojaId, BlingContatoNovo Contato,
+    IReadOnlyList<BlingItemNovo> Itens, decimal Frete, decimal Desconto, string? Observacoes);
+
+public class BlingCriado
+{
+    [JsonPropertyName("data")] public BlingCriadoData? Data { get; set; }
+}
+
+public class BlingCriadoData
+{
+    [JsonPropertyName("id")] public long Id { get; set; }
+}
