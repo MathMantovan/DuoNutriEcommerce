@@ -1,1 +1,12 @@
+!backups/.gitkeep
+*.user
 .DS_Store
+.env
+.idea/
+.vs/
+backups/*
+bin/
+dist/
+logs/
+node_modules/
+obj/

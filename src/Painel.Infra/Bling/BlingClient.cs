@@ -1,0 +1,109 @@
+using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.Options;
+
+namespace Painel.Infra.Bling;
+
+public interface IBlingClient
+{
+    IAsyncEnumerable<BlingPedidoResumo> ListarPedidosAsync(DateTime? dataInicial, DateTime? dataAlteracaoInicial, CancellationToken ct = default);
+    Task<BlingPedidoDetalhe?> ObterPedidoAsync(long id, CancellationToken ct = default);
+    IAsyncEnumerable<BlingProduto> ListarProdutosAsync(DateTime? dataAlteracaoInicial, CancellationToken ct = default);
+    IAsyncEnumerable<BlingSaldo> ListarSaldosAsync(IEnumerable<long> idsProdutos, CancellationToken ct = default);
+    IAsyncEnumerable<BlingCanal> ListarCanaisAsync(CancellationToken ct = default);
+    Task LancarEstoqueAsync(long produtoId, char operacao, decimal quantidade, decimal? custo, string? observacao, CancellationToken ct = default);
+}
+
+public class BlingClient(HttpClient http, IOptions<BlingOptions> options) : IBlingClient
+{
+    private const int Limite = 100;
+    private readonly BlingOptions _o = options.Value;
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public IAsyncEnumerable<BlingPedidoResumo> ListarPedidosAsync(DateTime? dataInicial, DateTime? dataAlteracaoInicial, CancellationToken ct = default)
+    {
+        var q = new List<string>();
+        if (dataInicial is { } di) q.Add($"dataInicial={di:yyyy-MM-dd}");
+        if (dataAlteracaoInicial is { } da) q.Add($"dataAlteracaoInicial={Uri.EscapeDataString(da.ToString("yyyy-MM-dd HH:mm:ss"))}");
+        return Paginar<BlingPedidoResumo>("/pedidos/vendas", q, ct);
+    }
+
+    public async Task<BlingPedidoDetalhe?> ObterPedidoAsync(long id, CancellationToken ct = default)
+    {
+        var r = await GetAsync<BlingItem<BlingPedidoDetalhe>>($"/pedidos/vendas/{id}", ct);
+        return r?.Data;
+    }
+
+    public IAsyncEnumerable<BlingProduto> ListarProdutosAsync(DateTime? dataAlteracaoInicial, CancellationToken ct = default)
+    {
+        var q = new List<string>();
+        if (dataAlteracaoInicial is { } da) q.Add($"dataAlteracaoInicial={Uri.EscapeDataString(da.ToString("yyyy-MM-dd HH:mm:ss"))}");
+        return Paginar<BlingProduto>("/produtos", q, ct);
+    }
+
+    public async IAsyncEnumerable<BlingSaldo> ListarSaldosAsync(IEnumerable<long> idsProdutos, [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        foreach (var lote in idsProdutos.Chunk(50))
+        {
+            var q = lote.Select(i => $"idsProdutos[]={i}").ToList();
+            var r = await GetAsync<BlingLista<BlingSaldo>>("/estoques/saldos?" + string.Join("&", q), ct);
+            foreach (var s in r?.Data ?? []) yield return s;
+        }
+    }
+
+    public IAsyncEnumerable<BlingCanal> ListarCanaisAsync(CancellationToken ct = default) =>
+        Paginar<BlingCanal>("/canais-venda", [], ct);
+
+    /// <summary>operacao: 'B' balanco, 'E' entrada, 'S' saida (confirmar na doc de POST /estoques).</summary>
+    public async Task LancarEstoqueAsync(long produtoId, char operacao, decimal quantidade, decimal? custo, string? observacao, CancellationToken ct = default)
+    {
+        var corpo = new Dictionary<string, object?>
+        {
+            ["produto"] = new { id = produtoId },
+            ["operacao"] = operacao.ToString(),
+            ["quantidade"] = quantidade,
+            ["observacoes"] = observacao,
+        };
+        if (custo is not null) { corpo["custo"] = custo; corpo["preco"] = custo; }
+        if (_o.DepositoId is { } dep) corpo["deposito"] = new { id = dep };
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, Url("/estoques"))
+        {
+            Content = new StringContent(JsonSerializer.Serialize(corpo, Json), Encoding.UTF8, "application/json"),
+        };
+        using var resp = await http.SendAsync(req, ct);
+        if (!resp.IsSuccessStatusCode)
+            throw new BlingException($"POST /estoques falhou (HTTP {(int)resp.StatusCode}): {await Resumo(resp, ct)}", (int)resp.StatusCode);
+    }
+
+    private async IAsyncEnumerable<T> Paginar<T>(string caminho, List<string> filtros, [EnumeratorCancellation] CancellationToken ct)
+    {
+        for (var pagina = 1; ; pagina++)
+        {
+            var q = new List<string>(filtros) { $"pagina={pagina}", $"limite={Limite}" };
+            var r = await GetAsync<BlingLista<T>>($"{caminho}?{string.Join("&", q)}", ct);
+            if (r is null || r.Data.Count == 0) yield break;
+            foreach (var item in r.Data) yield return item;
+        }
+    }
+
+    private async Task<T?> GetAsync<T>(string caminho, CancellationToken ct)
+    {
+        using var resp = await http.GetAsync(Url(caminho), ct);
+        // Algumas listagens devolvem 404 quando nao ha registros na pagina.
+        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return default;
+        if (!resp.IsSuccessStatusCode)
+            throw new BlingException($"GET {caminho.Split('?')[0]} falhou (HTTP {(int)resp.StatusCode}): {await Resumo(resp, ct)}", (int)resp.StatusCode);
+        return await resp.Content.ReadFromJsonAsync<T>(Json, ct);
+    }
+
+    private string Url(string caminho) => _o.ApiBase.TrimEnd('/') + caminho;
+
+    private static async Task<string> Resumo(HttpResponseMessage r, CancellationToken ct)
+    {
+        var s = await r.Content.ReadAsStringAsync(ct);
+        return s.Length > 300 ? s[..300] : s;
+    }
+}

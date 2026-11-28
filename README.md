@@ -1,42 +1,17 @@
-# DUO NUTRI — Protótipo do site
+# DuoNutri — E-commerce + Admin
 
-Protótipo visual do novo site da DUO NUTRI (suplementos: whey, creatina, pré-treino, vitaminas).
-HTML, CSS e JavaScript puros, sem dependências nem build.
+Monorepo em consolidação (ver plano de arquitetura aprovado).
 
-## Como rodar
+- `legacy/` — protótipo visual HTML/CSS/JS puro (base da futura loja em Vite + React). Rodar: `cd legacy && python3 -m http.server 8000`.
+- `src/`, `tests/` — backend vindo do **DuoNutriDash** (.NET 9 + EF Core + Postgres + Hangfire + cliente Bling v3). *Migração para .NET 10 e renomeação `Painel.*` → `DuoNutri.*` pendente (Fase 0).*
+- `web/` — front do admin (React 19 + Vite) vindo do Dash.
+- `docs/dash-PLAN.md` — plano original do Dash.
 
-A abertura em 3D usa WebGL e carrega o logo como textura, então o site precisa ser servido por HTTP
-(abrir o `index.html` direto do disco, via `file://`, bloqueia a textura):
+## Arquitetura (resumo)
+Bling = fonte da verdade de SKU/estoque/pedidos/NF-e; este sistema = vitrine, checkout (Mercado Pago) e financeiro/margem.
+Backend único .NET + 1 PostgreSQL; duas webs (loja e admin).
 
-```bash
-python3 -m http.server 8000
-# depois abra http://localhost:8000
-```
-
-Ou publique a pasta como está no GitHub Pages, Netlify ou Vercel.
-
-## Estrutura
-
-```
-index.html   → marcação da página (abertura 3D + home)
-styles.css   → estilos, animações e regras para celular (≤ 820px)
-script.js    → abertura 3D (WebGL), filtros de produtos, sacola e newsletter
-assets/      → logo e fotos
-```
-
-## O que tem
-
-- **Abertura 3D**: pote prateado com "DUO NUTRI", começa de frente e gira nos eixos X e Y sobre fundo em degradê.
-  Some sozinha após ~9 s ou no botão "Entrar no site"; o botão "↺ Rever abertura" no rodapé mostra de novo.
-  Renderizado em WebGL puro (função `startGL` em `script.js`): cilindro, tampa frisada e material metálico.
-- **Home**: hero com vidro desfocado sobre a foto, categorias, mais vendidos com filtro, seção da marca,
-  rituais, banner de kits, vantagens, newsletter e rodapé.
-- **Responsivo**: layout próprio para celular via media query em `styles.css`.
-
-## Pendências antes de publicar
-
-- Textos entre `[colchetes]` (preços, marcas, frete, parcelamento, CNPJ, texto institucional) são placeholders.
-- As fotos em `assets/` (exceto o logo) são **imagens de referência provisórias**; algumas vêm de campanhas
-  de outras marcas. Trocar por fotos próprias ou licenciadas.
-- Imagens dos produtos são potes desenhados em CSS; trocar por fotos reais dos produtos.
-- Sacola, busca, conta e newsletter são apenas visuais (sem back-end).
+## Próximos passos (Fase 0)
+1. Instalar SDK .NET 10; trocar `net9.0` → `net10.0` e `global.json`; renomear namespaces.
+2. Adicionar o front ao `docker-compose.yml`, CI e `CLAUDE.md`.
+3. Rotacionar quaisquer senhas que já tenham usado os valores antigos do `.env.example`.

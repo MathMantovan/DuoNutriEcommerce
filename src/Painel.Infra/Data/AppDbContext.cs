@@ -1,0 +1,139 @@
+using Microsoft.EntityFrameworkCore;
+using Painel.Core;
+
+namespace Painel.Infra.Data;
+
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+{
+    public DbSet<BlingToken> BlingTokens => Set<BlingToken>();
+    public DbSet<Canal> Canais => Set<Canal>();
+    public DbSet<Produto> Produtos => Set<Produto>();
+    public DbSet<EstoqueSaldo> EstoqueSaldos => Set<EstoqueSaldo>();
+    public DbSet<Pedido> Pedidos => Set<Pedido>();
+    public DbSet<PedidoItem> PedidoItens => Set<PedidoItem>();
+    public DbSet<Movimentacao> Movimentacoes => Set<Movimentacao>();
+    public DbSet<SyncEstado> SyncEstados => Set<SyncEstado>();
+    public DbSet<PedidoFinanceiro> PedidoFinanceiros => Set<PedidoFinanceiro>();
+    public DbSet<CanalTaxas> CanalTaxas => Set<CanalTaxas>();
+    public DbSet<EmbalagemCusto> EmbalagemCustos => Set<EmbalagemCusto>();
+    public DbSet<Categoria> Categorias => Set<Categoria>();
+    public DbSet<Lancamento> Lancamentos => Set<Lancamento>();
+    public DbSet<Importacao> Importacoes => Set<Importacao>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder b)
+    {
+        b.Properties<decimal>().HaveColumnType("numeric(12,2)");
+        b.Properties<decimal?>().HaveColumnType("numeric(12,2)");
+    }
+
+    protected override void OnModelCreating(ModelBuilder m)
+    {
+        m.Entity<BlingToken>().ToTable("bling_tokens");
+
+        m.Entity<Canal>(e =>
+        {
+            e.ToTable("canais");
+            e.HasIndex(x => x.BlingLojaId).IsUnique();
+            e.HasIndex(x => x.Nome).IsUnique();
+            e.Property(x => x.Nome).HasMaxLength(100);
+        });
+
+        m.Entity<Produto>(e =>
+        {
+            e.ToTable("produtos");
+            e.HasIndex(x => x.BlingId).IsUnique();
+            e.HasIndex(x => x.Sku);
+            e.Property(x => x.Sku).HasMaxLength(100);
+            e.Property(x => x.Nome).HasMaxLength(300);
+        });
+
+        m.Entity<EstoqueSaldo>(e =>
+        {
+            e.ToTable("estoque_saldos");
+            e.HasKey(x => x.ProdutoId);
+            e.Property(x => x.Saldo).HasColumnType("numeric(14,3)");
+            e.HasOne<Produto>().WithOne().HasForeignKey<EstoqueSaldo>(x => x.ProdutoId);
+        });
+
+        m.Entity<Pedido>(e =>
+        {
+            e.ToTable("pedidos");
+            e.HasIndex(x => x.BlingId).IsUnique();
+            e.HasIndex(x => x.Data);
+            e.HasIndex(x => new { x.CanalId, x.NumeroLoja });
+            e.Property(x => x.Origem).HasConversion<string>().HasMaxLength(10);
+            e.HasOne(x => x.Canal).WithMany().HasForeignKey(x => x.CanalId);
+            e.HasMany(x => x.Itens).WithOne().HasForeignKey(i => i.PedidoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Financeiro).WithOne().HasForeignKey<PedidoFinanceiro>(f => f.PedidoId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        m.Entity<PedidoItem>(e =>
+        {
+            e.ToTable("pedido_itens");
+            e.Property(x => x.Quantidade).HasColumnType("numeric(14,3)");
+            e.HasOne(x => x.Produto).WithMany().HasForeignKey(x => x.ProdutoId);
+        });
+
+        m.Entity<Movimentacao>(e =>
+        {
+            e.ToTable("movimentacoes");
+            e.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.BlingSyncStatus).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Quantidade).HasColumnType("numeric(14,3)");
+            e.HasOne(x => x.Produto).WithMany().HasForeignKey(x => x.ProdutoId);
+        });
+
+        m.Entity<SyncEstado>(e =>
+        {
+            e.ToTable("sync_estado");
+            e.HasKey(x => x.Recurso);
+        });
+
+        m.Entity<PedidoFinanceiro>(e =>
+        {
+            e.ToTable("pedido_financeiro");
+            e.HasKey(x => x.PedidoId);
+            e.Property(x => x.Origem).HasConversion<string>().HasMaxLength(10);
+        });
+
+        m.Entity<CanalTaxas>(e =>
+        {
+            e.ToTable("canal_taxas");
+            e.HasKey(x => x.CanalId);
+            e.HasOne<Canal>().WithOne().HasForeignKey<CanalTaxas>(x => x.CanalId);
+        });
+
+        m.Entity<EmbalagemCusto>(e =>
+        {
+            e.ToTable("embalagem_custos");
+            e.HasIndex(x => x.Data);
+        });
+
+        m.Entity<Categoria>(e =>
+        {
+            e.ToTable("categorias");
+            e.HasIndex(x => new { x.Nome, x.Tipo }).IsUnique();
+            e.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(10);
+        });
+
+        m.Entity<Lancamento>(e =>
+        {
+            e.ToTable("lancamentos");
+            e.HasIndex(x => x.Data);
+            e.HasIndex(x => x.PedidoId);
+            e.HasIndex(x => x.MovimentacaoId);
+            e.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.Origem).HasConversion<string>().HasMaxLength(12);
+            e.HasOne(x => x.Categoria).WithMany().HasForeignKey(x => x.CategoriaId);
+        });
+
+        m.Entity<Importacao>(e =>
+        {
+            e.ToTable("importacoes");
+            e.HasIndex(x => x.Hash).IsUnique();
+            e.HasOne(x => x.Canal).WithMany().HasForeignKey(x => x.CanalId);
+        });
+    }
+}

@@ -1,0 +1,57 @@
+# Sobe Postgres + API (+ backup diario) com Podman: `podman compose up -d --build`.
+# (Compativel com Docker Compose.) O front roda com `npm run dev` em web/.
+services:
+  postgres:
+    image: docker.io/library/postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-painel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-painel}
+      POSTGRES_DB: ${POSTGRES_DB:-painel}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-painel} -d ${POSTGRES_DB:-painel}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-painel};Username=${POSTGRES_USER:-painel};Password=${POSTGRES_PASSWORD:-painel}
+      MIGRATE_ON_STARTUP: "true"
+      HANGFIRE_ALLOW_DOCKER_NETWORK: "true"   # o painel /hangfire so e publicado em 127.0.0.1 e exige login
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - apilogs:/app/logs
+
+  # pg_dump diario as 03:00 (America/Sao_Paulo), mantendo 7 dias em ./backups
+  backup:
+    image: docker.io/library/postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-painel}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-painel}
+      PGDATABASE: ${POSTGRES_DB:-painel}
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup.sh:/backup.sh:ro
+    entrypoint: ["sh", "/backup.sh"]
+
+volumes:
+  pgdata:
+  apilogs:
