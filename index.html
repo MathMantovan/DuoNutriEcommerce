@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DUO NUTRI — Suplementos</title>
+<meta name="description" content="DUO NUTRI — whey, creatina, pré-treino e vitaminas originais.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div style="font-family:'Inter Tight',system-ui,sans-serif;color:#16181B;background:#EEEFF1;min-width:0">
+
+<!-- ABERTURA 3D -->
+
+<div role="dialog" aria-label="Abertura DUO NUTRI" style="position:fixed;left:0;top:0;width:100%;height:100vh;max-height:1400px;z-index:100;overflow:hidden;background:radial-gradient(55% 50% at 50% 44%,#1B212B 0%,#3E4A5D 26%,#8995A6 52%,#D3D8DE 74%,#EEEFF1 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .9s ease,transform .9s ease" id="intro">
+<div class="dn-glow" aria-hidden="true" style="position:absolute;left:50%;top:44%;width:780px;height:780px;margin:-390px 0 0 -390px;border-radius:50%;border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 0 120px rgba(255,255,255,.18)"></div>
+<div aria-hidden="true" style="position:absolute;left:50%;top:44%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;border:1px solid rgba(255,255,255,.18)"></div>
+<div aria-hidden="true" style="position:absolute;left:50%;bottom:-38%;width:140%;height:60%;margin-left:-70%;border-radius:50%;background:radial-gradient(closest-side,rgba(240,242,245,.95),rgba(240,242,245,0));filter:blur(20px)"></div>
+<div class="mono" style="position:absolute;top:28px;left:32px;right:32px;display:flex;justify-content:space-between;font-size:11px;color:#2A2F37"><span>+ ×</span><span class="dn-intro-side">DUO NUTRI / 2026</span><span>+ ×</span></div>
+<div class="mono dn-intro-side" style="position:absolute;left:32px;top:50%;font-size:11px;line-height:1.9;color:#EEF0F3">Forma + função:<br>[01] Proteínas<br>[02] Creatina<br>[03] Pré-treino</div>
+<div class="mono dn-intro-side" style="position:absolute;right:32px;top:50%;font-size:11px;line-height:1.9;color:#EEF0F3;text-align:right">Performance<br>em estado<br>puro.</div>
+<div class="can-float" style="position:relative;z-index:2">
+<div class="can-wrap" style="position:relative;width:460px;height:460px">
+<canvas id="can3d" role="img" aria-label="Pote DUO NUTRI prateado girando em 3D" style="width:100%;height:100%;display:block"></canvas>
+</div>
+<div aria-hidden="true" style="width:300px;height:40px;margin:-30px auto 0;border-radius:50%;background:radial-gradient(closest-side,rgba(10,12,16,.5),rgba(10,12,16,0))"></div>
+</div>
+<div class="dn-in" style="position:relative;z-index:2;margin-top:8px;display:flex;flex-direction:column;align-items:center;gap:18px;animation-delay:.6s">
+<div class="mono" style="font-size:11px;color:#2A2F37">Suplementação · Performance · Originalidade</div>
+<div style="width:220px;height:2px;background:rgba(22,24,27,.15);border-radius:2px;overflow:hidden"><div class="dn-bar" style="height:100%;background:#16181B"></div></div>
+<button id="enter-site" style="min-height:48px;padding:0 28px;border:1px solid #16181B;background:#16181B;color:#fff;border-radius:999px;font:500 14px 'Inter Tight',sans-serif;cursor:pointer">Entrar no site →</button>
+</div>
+</div>
+
+
+<!-- Barra de aviso -->
+<div class="mono dn-top" style="background:#16181B;color:#E6E8EB;font-size:11px;padding:10px 24px;display:flex;justify-content:center;gap:32px;flex-wrap:wrap">
+<span>Frete grátis acima de R$ [VALOR]</span><span style="color:#8D96A3">·</span><span>Até [X]x sem juros</span><span style="color:#8D96A3">·</span><span>Produtos 100% originais</span>
+</div>
+
+<!-- Navegação -->
+<header style="background:rgba(255,255,255,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #DDE0E4;position:sticky;top:0;z-index:20">
+<nav class="dn-nav" style="max-width:1360px;margin:0 auto;padding:18px 32px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap">
+<a href="#topo" aria-label="DUO NUTRI — início" style="display:flex;align-items:center"><img src="assets/logo-dark.png" alt="DUO NUTRI" style="height:30px;width:auto;display:block"></a>
+<div class="dn-links" style="display:flex;gap:32px;flex-wrap:wrap;font-size:14px;font-weight:500">
+<a href="#produtos">Proteínas</a><a href="#produtos">Creatina</a><a href="#produtos">Pré-treino</a><a href="#produtos">Vitaminas</a><a href="#produtos">Kits</a><a href="#marca">Sobre</a>
+</div>
+<div style="display:flex;align-items:center;gap:4px">
+<button aria-label="Buscar" class="dn-hide-m" style="width:44px;height:44px;border:0;background:transparent;border-radius:22px;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16181B" stroke-width="1.6"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+<button aria-label="Minha conta" class="dn-hide-m" style="width:44px;height:44px;border:0;background:transparent;border-radius:22px;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16181B" stroke-width="1.6"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></button>
+<button aria-label="Sacola" style="height:44px;padding:0 16px;border:1px solid #16181B;background:#16181B;color:#fff;border-radius:22px;cursor:pointer;display:flex;align-items:center;gap:8px;font:500 13px 'Inter Tight',sans-serif"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M5 8h14l-1 13H6L5 8z"></path><path d="M9 8V6a3 3 0 016 0v2"></path></svg><span class="dn-hide-m">Sacola</span> (<span id="cart-count">0</span>)</button>
+<button aria-label="Menu" class="menu-btn" style="width:44px;height:44px;border:0;background:transparent;cursor:pointer;align-items:center;justify-content:center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16181B" stroke-width="1.6"><path d="M4 8h16M4 16h16"></path></svg></button>
+</div>
+</nav>
+</header>
+
+<!-- HERO -->
+<section id="topo" class="dn-hero" style="position:relative;background:#FFFFFF;height:780px;overflow:hidden">
+<img src="assets/hero.jpg" alt="Atleta em movimento" class="dn-hero-img" style="position:absolute;right:0;top:0;height:100%;width:60%;object-fit:cover;object-position:30% 30%">
+<div class="dn-hero-left" style="position:absolute;left:0;top:0;bottom:0;width:30%;display:flex;flex-direction:column;justify-content:space-between;padding:56px 40px;box-sizing:border-box;z-index:2">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#5A6270"><span>+ ×</span><span>DUO / 2026</span></div>
+<div style="display:flex;flex-direction:column;gap:20px">
+<div class="mono" style="font-size:11px;color:#5A6270;line-height:1.9">Forma + função:<br>[01] Whey · Creatina · Pré-treino<br>[02] Só marcas originais</div>
+<p style="margin:0;font-size:17px;line-height:1.55;color:#3A404A;max-width:300px">Suplementação séria para quem trata o treino como ritual. Curadoria das melhores marcas, entregue rápido.</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap">
+<a href="#produtos" style="background:#16181B;color:#fff;padding:15px 26px;border-radius:999px;font-size:14px;font-weight:500">Comprar agora</a>
+<a href="#categorias" style="border:1px solid #16181B;padding:14px 24px;border-radius:999px;font-size:14px;font-weight:500">Ver categorias</a>
+</div>
+</div>
+<div class="mono" style="font-size:11px;color:#5A6270">Role ↓</div>
+</div>
+<!-- Vidro desfocado: metade foco / metade blur -->
+<div class="dn-hero-glass" style="position:absolute;left:31%;top:56px;bottom:56px;width:30%;min-width:300px;z-index:3;border-radius:4px;overflow:hidden;backdrop-filter:blur(26px) saturate(1.1);-webkit-backdrop-filter:blur(26px) saturate(1.1);background:radial-gradient(120% 55% at 50% 0%,rgba(14,18,26,.95) 0%,rgba(52,64,84,.75) 32%,rgba(150,162,180,.25) 58%,rgba(240,242,245,0) 75%),radial-gradient(70% 34% at 45% 100%,rgba(14,18,26,.95) 0%,rgba(60,74,98,.6) 45%,rgba(240,242,245,0) 100%),rgba(238,240,243,.42);box-shadow:0 30px 80px rgba(20,24,32,.18);display:flex;flex-direction:column;justify-content:space-between;padding:52px 44px;box-sizing:border-box">
+<h1 class="dn-h1" style="margin:0;color:#FFFFFF;font-weight:400;font-size:clamp(44px,4.6vw,72px);line-height:.98;letter-spacing:-.035em">Nova<br>linha.<br>Mesma<br>obsessão.</h1>
+<div style="display:flex;flex-direction:column;align-items:center;gap:14px;color:#fff">
+<span class="mono" style="font-size:11px;color:#DCE1E8">Lançamento · Whey Isolado</span>
+<a href="#produtos" style="color:#fff;font-size:14px;font-weight:500;border-bottom:1px solid rgba(255,255,255,.6);padding-bottom:3px">www.duonutri.com.br</a>
+</div>
+</div>
+<div class="mono dn-hero-tag" style="position:absolute;right:32px;bottom:28px;z-index:3;font-size:11px;color:#3A404A;background:rgba(255,255,255,.7);padding:8px 12px;border-radius:999px">[ 001 ] Performance</div>
+</section>
+
+<!-- Ticker -->
+<div style="background:linear-gradient(90deg,#C9CDD3,#F4F5F7 30%,#BFC4CB 55%,#F1F2F4 80%,#C9CDD3);border-top:1px solid #D4D7DC;border-bottom:1px solid #D4D7DC;overflow:hidden;padding:18px 0">
+<div class="tick mono" style="display:flex;gap:48px;white-space:nowrap;width:max-content;font-size:13px;color:#2A2F37">
+<span>Whey Protein</span><span>✕</span><span>Creatina</span><span>✕</span><span>Pré-treino</span><span>✕</span><span>Vitaminas</span><span>✕</span><span>Hipercalóricos</span><span>✕</span><span>Acessórios</span><span>✕</span><span>Whey Protein</span><span>✕</span><span>Creatina</span><span>✕</span><span>Pré-treino</span><span>✕</span><span>Vitaminas</span><span>✕</span><span>Hipercalóricos</span><span>✕</span><span>Acessórios</span><span>✕</span>
+</div>
+</div>
+
+<!-- Categorias -->
+<section id="categorias" class="dn-sec" style="max-width:1360px;margin:0 auto;padding:120px 32px 40px">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:48px">
+<div><div class="mono" style="font-size:11px;color:#5A6270;margin-bottom:16px">[01] Categorias</div>
+<h2 style="margin:0;font-size:clamp(36px,4vw,56px);font-weight:400;letter-spacing:-.03em;line-height:1">Escolha seu objetivo.</h2></div>
+<p style="margin:0;max-width:380px;color:#4A515C;font-size:16px;line-height:1.55">Do ganho de massa à recuperação: cada linha foi escolhida para uma fase do seu treino.</p>
+</div>
+<div class="dn-cgrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">
+
+<a href="#produtos" class="dn-cat" style="position:relative;height:340px;border-radius:4px;overflow:hidden;background:linear-gradient(160deg,#FFFFFF 0%,#DADDE2 48%,#F5F6F8 62%,#B9BEC6 100%);display:flex;flex-direction:column;justify-content:space-between;padding:24px;box-sizing:border-box;border:1px solid #DDE0E4">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#4A515C"><span>01</span><span>→</span></div>
+<div class="dn-cat-orb" style="position:absolute;left:50%;top:46%;width:150px;height:150px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF,#C3C8CF 55%,#7E8794 100%);filter:blur(1px);box-shadow:0 20px 50px rgba(30,36,46,.25)"></div>
+<div style="position:relative"><div class="dn-cat-name" style="font-size:26px;letter-spacing:-.02em">Proteínas</div><div style="font-size:13px;color:#4A515C;margin-top:4px">Whey, isolado, vegana</div></div>
+</a>
+
+<a href="#produtos" class="dn-cat" style="position:relative;height:340px;border-radius:4px;overflow:hidden;background:linear-gradient(160deg,#FFFFFF 0%,#DADDE2 48%,#F5F6F8 62%,#B9BEC6 100%);display:flex;flex-direction:column;justify-content:space-between;padding:24px;box-sizing:border-box;border:1px solid #DDE0E4">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#4A515C"><span>02</span><span>→</span></div>
+<div class="dn-cat-orb" style="position:absolute;left:50%;top:46%;width:150px;height:150px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF,#C3C8CF 55%,#7E8794 100%);filter:blur(1px);box-shadow:0 20px 50px rgba(30,36,46,.25)"></div>
+<div style="position:relative"><div class="dn-cat-name" style="font-size:26px;letter-spacing:-.02em">Creatina</div><div style="font-size:13px;color:#4A515C;margin-top:4px">Força e performance</div></div>
+</a>
+
+<a href="#produtos" class="dn-cat" style="position:relative;height:340px;border-radius:4px;overflow:hidden;background:linear-gradient(160deg,#FFFFFF 0%,#DADDE2 48%,#F5F6F8 62%,#B9BEC6 100%);display:flex;flex-direction:column;justify-content:space-between;padding:24px;box-sizing:border-box;border:1px solid #DDE0E4">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#4A515C"><span>03</span><span>→</span></div>
+<div class="dn-cat-orb" style="position:absolute;left:50%;top:46%;width:150px;height:150px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF,#C3C8CF 55%,#7E8794 100%);filter:blur(1px);box-shadow:0 20px 50px rgba(30,36,46,.25)"></div>
+<div style="position:relative"><div class="dn-cat-name" style="font-size:26px;letter-spacing:-.02em">Pré-treino</div><div style="font-size:13px;color:#4A515C;margin-top:4px">Energia e foco</div></div>
+</a>
+
+<a href="#produtos" class="dn-cat" style="position:relative;height:340px;border-radius:4px;overflow:hidden;background:linear-gradient(160deg,#FFFFFF 0%,#DADDE2 48%,#F5F6F8 62%,#B9BEC6 100%);display:flex;flex-direction:column;justify-content:space-between;padding:24px;box-sizing:border-box;border:1px solid #DDE0E4">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#4A515C"><span>04</span><span>→</span></div>
+<div class="dn-cat-orb" style="position:absolute;left:50%;top:46%;width:150px;height:150px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF,#C3C8CF 55%,#7E8794 100%);filter:blur(1px);box-shadow:0 20px 50px rgba(30,36,46,.25)"></div>
+<div style="position:relative"><div class="dn-cat-name" style="font-size:26px;letter-spacing:-.02em">Vitaminas</div><div style="font-size:13px;color:#4A515C;margin-top:4px">Saúde e recuperação</div></div>
+</a>
+
+</div>
+</section>
+
+<!-- Mais vendidos -->
+<section id="produtos" class="dn-sec" style="max-width:1360px;margin:0 auto;padding:80px 32px 120px">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:40px">
+<div><div class="mono" style="font-size:11px;color:#5A6270;margin-bottom:16px">[02] Mais vendidos</div>
+<h2 style="margin:0;font-size:clamp(36px,4vw,56px);font-weight:400;letter-spacing:-.03em;line-height:1">Os essenciais.</h2></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="dn-filter is-active" data-filter="todos">Todos</button><button class="dn-filter" data-filter="proteina">Proteínas</button><button class="dn-filter" data-filter="creatina">Creatina</button><button class="dn-filter" data-filter="pre">Pré-treino</button><button class="dn-filter" data-filter="vitamina">Vitaminas</button>
+</div>
+</div>
+<div class="dn-pgrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
+
+<div class="pcard" data-cat="proteina" style="background:#F7F8F9;border:1px solid #DDE0E4;border-radius:4px;padding:20px;display:flex;flex-direction:column;gap:18px">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#4A515C"><span>DN-001</span><span>Mais vendido</span></div>
+<div class="dn-pbox" style="height:260px;border-radius:2px;background:radial-gradient(80% 60% at 50% 75%,#C9CED5 0%,#E9EBEE 55%,#F7F8F9 100%);display:flex;align-items:center;justify-content:center">
+<div class="pimg" style="display:flex;flex-direction:column;align-items:center">
+<div style="width:118px;height:30px;border-radius:8px 8px 3px 3px;background:linear-gradient(90deg,#2A2F37,#5B6370 40%,#1E2228)"></div>
+<div style="width:132px;height:160px;margin-top:3px;border-radius:6px 6px 16px 16px;background:linear-gradient(90deg,#AEB4BC 0%,#F6F7F8 28%,#D2D6DB 52%,#FFFFFF 66%,#9EA5AE 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 24px 40px rgba(20,24,32,.22)">
+<img src="assets/logo-dark.png" alt="" style="width:76px;height:auto;opacity:.9">
+<span class="mono" style="font-size:8px;color:#2A2F37">WHEY ISOLADO</span>
+</div>
+</div>
+</div>
+<div><div class="dn-pname" style="font-size:19px;letter-spacing:-.01em">Whey Protein Isolado</div><div style="font-size:13px;color:#4A515C;margin-top:4px">[Marca] · 900 g · [sabor]</div></div>
+<div class="dn-pfoot" style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DDE0E4;padding-top:14px">
+<span style="font-size:17px;font-weight:500">R$ [PREÇO]</span>
+<button data-add class="mono" style="min-height:44px;padding:0 14px;border:1px solid #16181B;background:transparent;border-radius:999px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace">[+] Adicionar</button>
+</div>
+</div>
+
+<div class="pcard" data-cat="creatina" style="background:#F7F8F9;border:1px solid #DDE0E4;border-radius:4px;padding:20px;display:flex;flex-direction:column;gap:18px">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#4A515C"><span>DN-002</span><span>Essencial</span></div>
+<div class="dn-pbox" style="height:260px;border-radius:2px;background:radial-gradient(80% 60% at 50% 75%,#C9CED5 0%,#E9EBEE 55%,#F7F8F9 100%);display:flex;align-items:center;justify-content:center">
+<div class="pimg" style="display:flex;flex-direction:column;align-items:center">
+<div style="width:118px;height:30px;border-radius:8px 8px 3px 3px;background:linear-gradient(90deg,#2A2F37,#5B6370 40%,#1E2228)"></div>
+<div style="width:132px;height:160px;margin-top:3px;border-radius:6px 6px 16px 16px;background:linear-gradient(90deg,#AEB4BC 0%,#F6F7F8 28%,#D2D6DB 52%,#FFFFFF 66%,#9EA5AE 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 24px 40px rgba(20,24,32,.22)">
+<img src="assets/logo-dark.png" alt="" style="width:76px;height:auto;opacity:.9">
+<span class="mono" style="font-size:8px;color:#2A2F37">CREATINA</span>
+</div>
+</div>
+</div>
+<div><div class="dn-pname" style="font-size:19px;letter-spacing:-.01em">Creatina Monohidratada</div><div style="font-size:13px;color:#4A515C;margin-top:4px">[Marca] · 300 g · pura</div></div>
+<div class="dn-pfoot" style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DDE0E4;padding-top:14px">
+<span style="font-size:17px;font-weight:500">R$ [PREÇO]</span>
+<button data-add class="mono" style="min-height:44px;padding:0 14px;border:1px solid #16181B;background:transparent;border-radius:999px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace">[+] Adicionar</button>
+</div>
+</div>
+
+<div class="pcard" data-cat="pre" style="background:#F7F8F9;border:1px solid #DDE0E4;border-radius:4px;padding:20px;display:flex;flex-direction:column;gap:18px">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#4A515C"><span>DN-003</span><span>Novo</span></div>
+<div class="dn-pbox" style="height:260px;border-radius:2px;background:radial-gradient(80% 60% at 50% 75%,#C9CED5 0%,#E9EBEE 55%,#F7F8F9 100%);display:flex;align-items:center;justify-content:center">
+<div class="pimg" style="display:flex;flex-direction:column;align-items:center">
+<div style="width:118px;height:30px;border-radius:8px 8px 3px 3px;background:linear-gradient(90deg,#2A2F37,#5B6370 40%,#1E2228)"></div>
+<div style="width:132px;height:160px;margin-top:3px;border-radius:6px 6px 16px 16px;background:linear-gradient(90deg,#AEB4BC 0%,#F6F7F8 28%,#D2D6DB 52%,#FFFFFF 66%,#9EA5AE 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 24px 40px rgba(20,24,32,.22)">
+<img src="assets/logo-dark.png" alt="" style="width:76px;height:auto;opacity:.9">
+<span class="mono" style="font-size:8px;color:#2A2F37">PRÉ-TREINO</span>
+</div>
+</div>
+</div>
+<div><div class="dn-pname" style="font-size:19px;letter-spacing:-.01em">Pré-treino</div><div style="font-size:13px;color:#4A515C;margin-top:4px">[Marca] · 300 g · [sabor]</div></div>
+<div class="dn-pfoot" style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DDE0E4;padding-top:14px">
+<span style="font-size:17px;font-weight:500">R$ [PREÇO]</span>
+<button data-add class="mono" style="min-height:44px;padding:0 14px;border:1px solid #16181B;background:transparent;border-radius:999px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace">[+] Adicionar</button>
+</div>
+</div>
+
+<div class="pcard" data-cat="vitamina" style="background:#F7F8F9;border:1px solid #DDE0E4;border-radius:4px;padding:20px;display:flex;flex-direction:column;gap:18px">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#4A515C"><span>DN-004</span><span>Saúde</span></div>
+<div class="dn-pbox" style="height:260px;border-radius:2px;background:radial-gradient(80% 60% at 50% 75%,#C9CED5 0%,#E9EBEE 55%,#F7F8F9 100%);display:flex;align-items:center;justify-content:center">
+<div class="pimg" style="display:flex;flex-direction:column;align-items:center">
+<div style="width:118px;height:30px;border-radius:8px 8px 3px 3px;background:linear-gradient(90deg,#2A2F37,#5B6370 40%,#1E2228)"></div>
+<div style="width:132px;height:160px;margin-top:3px;border-radius:6px 6px 16px 16px;background:linear-gradient(90deg,#AEB4BC 0%,#F6F7F8 28%,#D2D6DB 52%,#FFFFFF 66%,#9EA5AE 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 24px 40px rgba(20,24,32,.22)">
+<img src="assets/logo-dark.png" alt="" style="width:76px;height:auto;opacity:.9">
+<span class="mono" style="font-size:8px;color:#2A2F37">MULTI</span>
+</div>
+</div>
+</div>
+<div><div class="dn-pname" style="font-size:19px;letter-spacing:-.01em">Multivitamínico</div><div style="font-size:13px;color:#4A515C;margin-top:4px">[Marca] · 60 cápsulas</div></div>
+<div class="dn-pfoot" style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DDE0E4;padding-top:14px">
+<span style="font-size:17px;font-weight:500">R$ [PREÇO]</span>
+<button data-add class="mono" style="min-height:44px;padding:0 14px;border:1px solid #16181B;background:transparent;border-radius:999px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace">[+] Adicionar</button>
+</div>
+</div>
+
+<div class="pcard" data-cat="proteina" style="background:#F7F8F9;border:1px solid #DDE0E4;border-radius:4px;padding:20px;display:flex;flex-direction:column;gap:18px">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#4A515C"><span>DN-005</span><span>Volume</span></div>
+<div class="dn-pbox" style="height:260px;border-radius:2px;background:radial-gradient(80% 60% at 50% 75%,#C9CED5 0%,#E9EBEE 55%,#F7F8F9 100%);display:flex;align-items:center;justify-content:center">
+<div class="pimg" style="display:flex;flex-direction:column;align-items:center">
+<div style="width:118px;height:30px;border-radius:8px 8px 3px 3px;background:linear-gradient(90deg,#2A2F37,#5B6370 40%,#1E2228)"></div>
+<div style="width:132px;height:160px;margin-top:3px;border-radius:6px 6px 16px 16px;background:linear-gradient(90deg,#AEB4BC 0%,#F6F7F8 28%,#D2D6DB 52%,#FFFFFF 66%,#9EA5AE 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 24px 40px rgba(20,24,32,.22)">
+<img src="assets/logo-dark.png" alt="" style="width:76px;height:auto;opacity:.9">
+<span class="mono" style="font-size:8px;color:#2A2F37">WHEY 3W</span>
+</div>
+</div>
+</div>
+<div><div class="dn-pname" style="font-size:19px;letter-spacing:-.01em">Whey Protein Concentrado</div><div style="font-size:13px;color:#4A515C;margin-top:4px">[Marca] · 1,8 kg · [sabor]</div></div>
+<div class="dn-pfoot" style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DDE0E4;padding-top:14px">
+<span style="font-size:17px;font-weight:500">R$ [PREÇO]</span>
+<button data-add class="mono" style="min-height:44px;padding:0 14px;border:1px solid #16181B;background:transparent;border-radius:999px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace">[+] Adicionar</button>
+</div>
+</div>
+
+<div class="pcard" data-cat="vitamina" style="background:#F7F8F9;border:1px solid #DDE0E4;border-radius:4px;padding:20px;display:flex;flex-direction:column;gap:18px">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#4A515C"><span>DN-006</span><span>Recuperação</span></div>
+<div class="dn-pbox" style="height:260px;border-radius:2px;background:radial-gradient(80% 60% at 50% 75%,#C9CED5 0%,#E9EBEE 55%,#F7F8F9 100%);display:flex;align-items:center;justify-content:center">
+<div class="pimg" style="display:flex;flex-direction:column;align-items:center">
+<div style="width:118px;height:30px;border-radius:8px 8px 3px 3px;background:linear-gradient(90deg,#2A2F37,#5B6370 40%,#1E2228)"></div>
+<div style="width:132px;height:160px;margin-top:3px;border-radius:6px 6px 16px 16px;background:linear-gradient(90deg,#AEB4BC 0%,#F6F7F8 28%,#D2D6DB 52%,#FFFFFF 66%,#9EA5AE 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 24px 40px rgba(20,24,32,.22)">
+<img src="assets/logo-dark.png" alt="" style="width:76px;height:auto;opacity:.9">
+<span class="mono" style="font-size:8px;color:#2A2F37">ÔMEGA 3</span>
+</div>
+</div>
+</div>
+<div><div class="dn-pname" style="font-size:19px;letter-spacing:-.01em">Ômega 3</div><div style="font-size:13px;color:#4A515C;margin-top:4px">[Marca] · 120 cápsulas</div></div>
+<div class="dn-pfoot" style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DDE0E4;padding-top:14px">
+<span style="font-size:17px;font-weight:500">R$ [PREÇO]</span>
+<button data-add class="mono" style="min-height:44px;padding:0 14px;border:1px solid #16181B;background:transparent;border-radius:999px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace">[+] Adicionar</button>
+</div>
+</div>
+
+<div class="pcard" data-cat="pre" style="background:#F7F8F9;border:1px solid #DDE0E4;border-radius:4px;padding:20px;display:flex;flex-direction:column;gap:18px">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#4A515C"><span>DN-007</span><span>Energia</span></div>
+<div class="dn-pbox" style="height:260px;border-radius:2px;background:radial-gradient(80% 60% at 50% 75%,#C9CED5 0%,#E9EBEE 55%,#F7F8F9 100%);display:flex;align-items:center;justify-content:center">
+<div class="pimg" style="display:flex;flex-direction:column;align-items:center">
+<div style="width:118px;height:30px;border-radius:8px 8px 3px 3px;background:linear-gradient(90deg,#2A2F37,#5B6370 40%,#1E2228)"></div>
+<div style="width:132px;height:160px;margin-top:3px;border-radius:6px 6px 16px 16px;background:linear-gradient(90deg,#AEB4BC 0%,#F6F7F8 28%,#D2D6DB 52%,#FFFFFF 66%,#9EA5AE 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 24px 40px rgba(20,24,32,.22)">
+<img src="assets/logo-dark.png" alt="" style="width:76px;height:auto;opacity:.9">
+<span class="mono" style="font-size:8px;color:#2A2F37">CAFEÍNA</span>
+</div>
+</div>
+</div>
+<div><div class="dn-pname" style="font-size:19px;letter-spacing:-.01em">Cafeína 210 mg</div><div style="font-size:13px;color:#4A515C;margin-top:4px">[Marca] · 60 cápsulas</div></div>
+<div class="dn-pfoot" style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DDE0E4;padding-top:14px">
+<span style="font-size:17px;font-weight:500">R$ [PREÇO]</span>
+<button data-add class="mono" style="min-height:44px;padding:0 14px;border:1px solid #16181B;background:transparent;border-radius:999px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace">[+] Adicionar</button>
+</div>
+</div>
+
+<div class="pcard" data-cat="creatina" style="background:#F7F8F9;border:1px solid #DDE0E4;border-radius:4px;padding:20px;display:flex;flex-direction:column;gap:18px">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#4A515C"><span>DN-008</span><span>Kit</span></div>
+<div class="dn-pbox" style="height:260px;border-radius:2px;background:radial-gradient(80% 60% at 50% 75%,#C9CED5 0%,#E9EBEE 55%,#F7F8F9 100%);display:flex;align-items:center;justify-content:center">
+<div class="pimg" style="display:flex;flex-direction:column;align-items:center">
+<div style="width:118px;height:30px;border-radius:8px 8px 3px 3px;background:linear-gradient(90deg,#2A2F37,#5B6370 40%,#1E2228)"></div>
+<div style="width:132px;height:160px;margin-top:3px;border-radius:6px 6px 16px 16px;background:linear-gradient(90deg,#AEB4BC 0%,#F6F7F8 28%,#D2D6DB 52%,#FFFFFF 66%,#9EA5AE 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 24px 40px rgba(20,24,32,.22)">
+<img src="assets/logo-dark.png" alt="" style="width:76px;height:auto;opacity:.9">
+<span class="mono" style="font-size:8px;color:#2A2F37">KIT DUO</span>
+</div>
+</div>
+</div>
+<div><div class="dn-pname" style="font-size:19px;letter-spacing:-.01em">Kit Whey + Creatina</div><div style="font-size:13px;color:#4A515C;margin-top:4px">[Marca] · combo</div></div>
+<div class="dn-pfoot" style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DDE0E4;padding-top:14px">
+<span style="font-size:17px;font-weight:500">R$ [PREÇO]</span>
+<button data-add class="mono" style="min-height:44px;padding:0 14px;border:1px solid #16181B;background:transparent;border-radius:999px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace">[+] Adicionar</button>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Editorial: metade foco / metade desfocado -->
+<section id="marca" class="dn-ed" style="position:relative;height:720px;overflow:hidden;background:#D9DCE0">
+<img src="assets/bike.jpg" alt="Ciclista em treino" class="dn-ed-img" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%">
+<div class="dn-ed-glass" style="position:absolute;top:0;right:0;bottom:0;width:50%;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);background:linear-gradient(90deg,rgba(238,239,241,.15),rgba(238,239,241,.55));border-left:1px solid rgba(255,255,255,.6);display:flex;flex-direction:column;justify-content:center;padding:64px;box-sizing:border-box;gap:24px">
+<div class="mono" style="font-size:11px;color:#2A2F37">[03] A DUO</div>
+<h2 style="margin:0;font-size:clamp(40px,4.4vw,64px);font-weight:400;letter-spacing:-.035em;line-height:1;color:#0F1114">Feita para quem<br>treina em dupla:<br>corpo e mente.</h2>
+<p style="margin:0;max-width:420px;font-size:16px;line-height:1.6;color:#22262C">[Texto institucional da marca — história, propósito e diferencial da DUO NUTRI. Substituir pelo texto do site atual.]</p>
+<div style="display:flex;gap:40px;flex-wrap:wrap;margin-top:8px">
+<div><div style="font-size:40px;letter-spacing:-.03em">[00]+</div><div class="mono" style="font-size:11px;color:#2A2F37">Marcas parceiras</div></div>
+<div><div style="font-size:40px;letter-spacing:-.03em">[00]k</div><div class="mono" style="font-size:11px;color:#2A2F37">Clientes</div></div>
+</div>
+</div>
+<div class="mono dn-ed-tag" style="position:absolute;left:32px;bottom:28px;font-size:11px;color:#fff;background:rgba(15,17,20,.55);padding:8px 12px;border-radius:999px">Foco ⟷ Ritmo</div>
+</section>
+
+<!-- Rituais -->
+<section class="dn-sec" style="max-width:1360px;margin:0 auto;padding:120px 32px">
+<div class="mono" style="font-size:11px;color:#5A6270;margin-bottom:16px">[04] Seu dia, em três tempos</div>
+<h2 style="margin:0 0 48px;font-size:clamp(36px,4vw,56px);font-weight:400;letter-spacing:-.03em;line-height:1">Monte seu ritual.</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
+
+<div style="background:#F7F8F9;border:1px solid #DDE0E4;border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:20px;min-height:300px">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:12px;color:#4A515C"><span>[Manhã]</span><span>07:00</span></div>
+<div style="height:1px;background:linear-gradient(90deg,#16181B 0 12%,#C9CDD3 12%)"></div>
+<div style="font-size:30px;letter-spacing:-.02em">Despertar</div>
+<p class="mono" style="margin:0;font-size:12px;line-height:1.8;color:#3A404A;text-transform:none;letter-spacing:.01em">Comece o dia com base: vitaminas e ômega para sustentar foco e imunidade.</p>
+<div class="mono" style="margin-top:auto;font-size:11px;color:#16181B">Multivitamínico / Ômega 3</div>
+<a href="#produtos" class="mono" style="font-size:11px;border-top:1px solid #DDE0E4;padding-top:14px">[+] Ver produtos</a>
+</div>
+
+<div style="background:#F7F8F9;border:1px solid #DDE0E4;border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:20px;min-height:300px">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:12px;color:#4A515C"><span>[Treino]</span><span>18:00</span></div>
+<div style="height:1px;background:linear-gradient(90deg,#16181B 0 12%,#C9CDD3 12%)"></div>
+<div style="font-size:30px;letter-spacing:-.02em">Performance</div>
+<p class="mono" style="margin:0;font-size:12px;line-height:1.8;color:#3A404A;text-transform:none;letter-spacing:.01em">Energia limpa antes e força durante. A dupla que não falha no treino pesado.</p>
+<div class="mono" style="margin-top:auto;font-size:11px;color:#16181B">Pré-treino / Creatina</div>
+<a href="#produtos" class="mono" style="font-size:11px;border-top:1px solid #DDE0E4;padding-top:14px">[+] Ver produtos</a>
+</div>
+
+<div style="background:#F7F8F9;border:1px solid #DDE0E4;border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:20px;min-height:300px">
+<div class="mono" style="display:flex;justify-content:space-between;font-size:12px;color:#4A515C"><span>[Pós]</span><span>19:30</span></div>
+<div style="height:1px;background:linear-gradient(90deg,#16181B 0 12%,#C9CDD3 12%)"></div>
+<div style="font-size:30px;letter-spacing:-.02em">Recuperação</div>
+<p class="mono" style="margin:0;font-size:12px;line-height:1.8;color:#3A404A;text-transform:none;letter-spacing:.01em">Proteína de rápida absorção para reconstruir e voltar mais forte amanhã.</p>
+<div class="mono" style="margin-top:auto;font-size:11px;color:#16181B">Whey Isolado / Glutamina</div>
+<a href="#produtos" class="mono" style="font-size:11px;border-top:1px solid #DDE0E4;padding-top:14px">[+] Ver produtos</a>
+</div>
+
+</div>
+</section>
+
+<!-- Banner -->
+<section class="dn-banner" style="position:relative;height:620px;overflow:hidden;background:#C8CCD2">
+<img src="assets/drink.jpg" alt="Atleta se hidratando" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 40%">
+<div class="dn-banner-fade" style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(238,239,241,.96) 0%,rgba(238,239,241,.75) 30%,rgba(238,239,241,0) 60%)"></div>
+<div class="dn-banner-inner" style="position:relative;max-width:1360px;margin:0 auto;height:100%;padding:0 32px;display:flex;flex-direction:column;justify-content:center;gap:24px">
+<div class="mono" style="font-size:11px;color:#3A404A">[05] Kits</div>
+<h2 style="margin:0;font-size:clamp(44px,5vw,76px);font-weight:400;letter-spacing:-.04em;line-height:.95;max-width:560px">Combine.<br>Economize.<br>Evolua.</h2>
+<p style="margin:0;max-width:380px;font-size:16px;line-height:1.55;color:#2A2F37">Kits prontos de whey + creatina com desconto progressivo. [Condição do desconto]</p>
+<a href="#produtos" style="align-self:flex-start;background:#16181B;color:#fff;padding:15px 26px;border-radius:999px;font-size:14px;font-weight:500">Montar meu kit</a>
+</div>
+</section>
+
+<!-- Benefícios -->
+<section style="background:#FFFFFF;border-bottom:1px solid #DDE0E4">
+<div style="max-width:1360px;margin:0 auto;padding:48px 32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:32px">
+
+<div style="display:flex;gap:16px;align-items:flex-start">
+<div class="mono" style="width:44px;height:44px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF,#C3C8CF 60%,#8D96A3);display:flex;align-items:center;justify-content:center;font-size:11px">01</div>
+<div><div style="font-size:16px;font-weight:500">Frete rápido</div><div style="font-size:14px;color:#4A515C;margin-top:4px;line-height:1.45">Envio em até [X] dia útil para todo o Brasil.</div></div>
+</div>
+
+<div style="display:flex;gap:16px;align-items:flex-start">
+<div class="mono" style="width:44px;height:44px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF,#C3C8CF 60%,#8D96A3);display:flex;align-items:center;justify-content:center;font-size:11px">02</div>
+<div><div style="font-size:16px;font-weight:500">100% original</div><div style="font-size:14px;color:#4A515C;margin-top:4px;line-height:1.45">Compra direta de distribuidores oficiais.</div></div>
+</div>
+
+<div style="display:flex;gap:16px;align-items:flex-start">
+<div class="mono" style="width:44px;height:44px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF,#C3C8CF 60%,#8D96A3);display:flex;align-items:center;justify-content:center;font-size:11px">03</div>
+<div><div style="font-size:16px;font-weight:500">Parcele sem juros</div><div style="font-size:14px;color:#4A515C;margin-top:4px;line-height:1.45">Em até [X]x no cartão ou desconto no Pix.</div></div>
+</div>
+
+<div style="display:flex;gap:16px;align-items:flex-start">
+<div class="mono" style="width:44px;height:44px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF,#C3C8CF 60%,#8D96A3);display:flex;align-items:center;justify-content:center;font-size:11px">04</div>
+<div><div style="font-size:16px;font-weight:500">Atendimento humano</div><div style="font-size:14px;color:#4A515C;margin-top:4px;line-height:1.45">Tire dúvidas pelo WhatsApp com a nossa equipe.</div></div>
+</div>
+
+</div>
+</section>
+
+<!-- Newsletter -->
+<section style="position:relative;overflow:hidden;background:#E4E6E9">
+<img src="assets/orb.jpg" alt="" class="dn-orb" style="position:absolute;right:-5%;top:50%;transform:translateY(-50%);width:44%;min-width:360px;opacity:.9">
+<div class="dn-news" style="position:relative;max-width:1360px;margin:0 auto;padding:120px 32px;display:flex;flex-direction:column;gap:20px">
+<div class="mono" style="font-size:11px;color:#4A515C">[06] Clube DUO</div>
+<h2 style="margin:0;font-size:clamp(36px,4vw,56px);font-weight:400;letter-spacing:-.03em;line-height:1;max-width:620px">Ganhe [X]% na primeira compra.</h2>
+<p style="margin:0;max-width:420px;color:#3A404A;font-size:16px;line-height:1.55">Lançamentos, cupons e conteúdo de treino direto no seu e-mail.</p>
+<form id="news-form" style="display:flex;gap:8px;flex-wrap:wrap;max-width:520px;margin-top:8px">
+<label for="dn-email" class="mono" style="position:absolute;left:-9999px">E-mail</label>
+<input id="dn-email" type="email" placeholder="seu@email.com" style="flex:1 1 260px;min-height:52px;border:1px solid #9EA5AE;background:rgba(255,255,255,.7);border-radius:999px;padding:0 22px;font:400 15px 'Inter Tight',sans-serif;color:#16181B">
+<button type="submit" id="news-btn" style="min-height:52px;padding:0 28px;border:0;background:#16181B;color:#fff;border-radius:999px;font:500 14px 'Inter Tight',sans-serif;cursor:pointer">Quero meu cupom</button>
+</form>
+</div>
+</section>
+
+<!-- Rodapé -->
+<footer style="background:#121417;color:#C9CED5">
+<div style="max-width:1360px;margin:0 auto;padding:80px 32px 32px;display:flex;flex-direction:column;gap:64px">
+<div style="display:flex;justify-content:space-between;gap:48px;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;gap:20px;max-width:320px">
+<img src="assets/logo-light.png" alt="DUO NUTRI" style="height:40px;width:auto;align-self:flex-start">
+<p style="margin:0;font-size:14px;line-height:1.6;color:#9AA2AD">Suplementos originais das melhores marcas. [Cidade/UF]</p>
+</div>
+<div style="display:flex;gap:64px;flex-wrap:wrap;font-size:14px">
+<div style="display:flex;flex-direction:column;gap:12px"><span class="mono" style="font-size:11px;color:#8D96A3">Loja</span><a href="#produtos" style="color:#E6E8EB">Proteínas</a><a href="#produtos" style="color:#E6E8EB">Creatina</a><a href="#produtos" style="color:#E6E8EB">Pré-treino</a><a href="#produtos" style="color:#E6E8EB">Kits</a></div>
+<div style="display:flex;flex-direction:column;gap:12px"><span class="mono" style="font-size:11px;color:#8D96A3">Ajuda</span><a href="#topo" style="color:#E6E8EB">Trocas e devoluções</a><a href="#topo" style="color:#E6E8EB">Rastrear pedido</a><a href="#topo" style="color:#E6E8EB">Fale conosco</a></div>
+<div style="display:flex;flex-direction:column;gap:12px"><span class="mono" style="font-size:11px;color:#8D96A3">Social</span><a href="#topo" style="color:#E6E8EB">Instagram</a><a href="#topo" style="color:#E6E8EB">WhatsApp</a><a href="#topo" style="color:#E6E8EB">TikTok</a></div>
+</div>
+</div>
+<div style="font-size:clamp(80px,17vw,260px);line-height:.8;letter-spacing:-.06em;font-weight:500;background:linear-gradient(180deg,#F4F5F7 0%,#9AA2AD 55%,#2A2F37 100%);-webkit-background-clip:text;background-clip:text;color:transparent">DUO</div>
+<div class="mono" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:11px;color:#8D96A3;border-top:1px solid #2A2F37;padding-top:24px"><span>© 2026 DUO NUTRI · CNPJ [00.000.000/0001-00]</span><span style="display:flex;gap:20px;align-items:center">Pix · Cartão · Boleto<button id="replay-intro" class="mono" style="min-height:44px;padding:0 14px;border:1px solid #3A404A;background:transparent;color:#C9CED5;border-radius:999px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace">↺ Rever abertura</button></span></div>
+</div>
+</footer>
+
+</div>
+<script src="script.js"></script>
+</body>
+</html>
