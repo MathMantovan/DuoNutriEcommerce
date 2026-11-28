@@ -12,7 +12,9 @@ public record MargemEntrada(
     decimal Embalagem,
     decimal? CustoMercadoria,
     bool CustoCompleto,
-    OrigemFinanceiro Origem);
+    OrigemFinanceiro Origem,
+    /// <summary>Frete cobrado do cliente (entra como receita da venda).</summary>
+    decimal FreteCobrado = 0m);
 
 public record MargemResultado(
     decimal Receita,
@@ -35,16 +37,17 @@ public static class MargemCalculator
         var taxas = e.Comissao + e.TarifaEnvio + e.CustoEnvio + e.TaxaParcelamento
                     + e.Impostos + e.Afiliados + e.Reembolso + e.Embalagem;
         var custo = e.CustoMercadoria ?? 0m;
-        var margem = receita - taxas - custo;
+        var margem = receita + e.FreteCobrado - taxas - custo;
         decimal? pct = receita > 0 ? Math.Round(margem / receita, 4) : null;
         return new MargemResultado(receita, taxas, custo, margem, pct, !e.CustoCompleto, e.Origem);
     }
 
     /// <summary>Estimativa quando nao ha dado real: usa os percentuais cadastrados por canal.</summary>
-    public static (decimal comissao, decimal impostos) Estimar(decimal totalProdutos, CanalTaxas? t)
+    public static (decimal comissao, decimal impostos) Estimar(decimal totalProdutos, CanalTaxas? t, decimal unidades = 1m)
     {
         if (t is null) return (0m, 0m);
-        var comissao = Math.Round(totalProdutos * t.ComissaoPct / 100m + t.TaxaFixa, 2);
+        var fixa = t.TaxaFixaPorItem ? t.TaxaFixa * Math.Max(unidades, 1m) : t.TaxaFixa;
+        var comissao = Math.Round(totalProdutos * t.ComissaoPct / 100m + fixa, 2);
         var impostos = Math.Round(totalProdutos * t.ImpostoPct / 100m, 2);
         return (comissao, impostos);
     }

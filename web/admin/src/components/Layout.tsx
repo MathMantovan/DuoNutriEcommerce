@@ -14,6 +14,7 @@ const MENU = [
   { to: '/pedidos', rotulo: 'Pedidos' },
   { to: '/pedidos-loja', rotulo: 'Pedidos da loja' },
   { to: '/financeiro', rotulo: 'Financeiro' },
+  { to: '/dre', rotulo: 'DRE' },
   { to: '/margem', rotulo: 'Margem' },
   { to: '/importacoes', rotulo: 'Importações' },
   { to: '/configuracoes', rotulo: 'Configurações' },

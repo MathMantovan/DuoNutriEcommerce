@@ -110,6 +110,7 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
         var produtosPorSku = (await db.Produtos.Where(p => p.Sku != "").Select(p => new { p.Sku, p.Id }).ToListAsync(ct))
             .GroupBy(p => p.Sku).ToDictionary(g => g.Key, g => g.First().Id);
         var taxas = await db.CanalTaxas.ToDictionaryAsync(t => t.CanalId, ct);
+        var custos = await db.Produtos.Where(p => p.PrecoCusto != null).ToDictionaryAsync(p => p.Id, p => p.PrecoCusto!.Value, ct);
 
         int ins = 0, upd = 0, lote = 0;
         await foreach (var r in bling.ListarPedidosAsync(dataInicial, alteracao, ct))
@@ -128,7 +129,10 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
             if (novo) { pedido = new Pedido { BlingId = r.Id, Origem = OrigemPedido.Bling }; db.Pedidos.Add(pedido); }
             Aplicar(pedido!, d, situacao, canais, inicio);
 
-            pedido!.Itens.Clear();
+            // O custo "congelado" na primeira venda e preservado entre re-syncs (CMV historico).
+            var congelado = pedido!.Itens.Where(i => i.ProdutoId != null && i.CustoUnitario != null)
+                .GroupBy(i => i.ProdutoId!.Value).ToDictionary(g => g.Key, g => g.First().CustoUnitario!.Value);
+            pedido.Itens.Clear();
             foreach (var i in d.Itens)
             {
                 int? pid = i.Produto?.Id is { } bid && produtosPorBling.TryGetValue(bid, out var x) ? x
@@ -137,6 +141,7 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
                 {
                     ProdutoId = pid, Sku = i.Codigo ?? "", Descricao = i.Descricao ?? "",
                     Quantidade = i.Quantidade, ValorUnitario = i.Valor, Desconto = i.Desconto,
+                    CustoUnitario = pid is { } k ? (congelado.TryGetValue(k, out var cg) ? cg : custos.TryGetValue(k, out var cu) ? cu : null) : null,
                 });
             }
 
@@ -144,7 +149,7 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
             if (pedido.CanalId is { } cid && (pedido.Financeiro is null || pedido.Financeiro.Origem == OrigemFinanceiro.Estimado))
             {
                 taxas.TryGetValue(cid, out var t);
-                var (com, imp) = MargemCalculator.Estimar(pedido.TotalProdutos, t);
+                var (com, imp) = MargemCalculator.Estimar(pedido.TotalProdutos, t, pedido.Itens.Sum(i => i.Quantidade));
                 pedido.Financeiro ??= new PedidoFinanceiro();
                 pedido.Financeiro.Comissao = com;
                 pedido.Financeiro.Impostos = imp;

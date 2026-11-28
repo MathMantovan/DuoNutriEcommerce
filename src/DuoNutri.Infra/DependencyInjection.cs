@@ -65,6 +65,7 @@ public static class DependencyInjection
         s.AddScoped<CheckoutService>();
         s.AddScoped<CheckoutJobs>();
         s.AddScoped<AlertasService>();
+        s.AddScoped<DreService>();
         s.AddScoped<CatalogoService>();
         s.AddScoped<CatalogoJobs>();
         s.AddScoped<DbSeeder>();

@@ -103,7 +103,7 @@ export interface Canal {
   nome: string
   tipo: string
   importavel: boolean
-  taxas: { comissaoPct: number; taxaFixa: number; impostoPct: number } | null
+  taxas: { comissaoPct: number; taxaFixa: number; impostoPct: number; taxaFixaPorItem: boolean } | null
 }
 export interface Categoria {
   id: number

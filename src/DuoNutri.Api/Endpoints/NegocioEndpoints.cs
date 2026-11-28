@@ -12,7 +12,7 @@ public record MovimentacaoRequest(int ProdutoId, TipoMovimentacao Tipo, decimal 
     string? Observacao, bool AtualizarCusto, bool GerarLancamento = true);
 public record MinimoRequest(int Minimo);
 public record CustoRequest(decimal? Custo);
-public record TaxasRequest(decimal ComissaoPct, decimal TaxaFixa, decimal ImpostoPct);
+public record TaxasRequest(decimal ComissaoPct, decimal TaxaFixa, decimal ImpostoPct, bool TaxaFixaPorItem = false);
 public record EmbalagemRequest(DateOnly Data, int? CanalId, decimal Valor, string? Observacao);
 public record LancamentoRequest(DateOnly Data, int CategoriaId, string Descricao, string? Contraparte, decimal Valor,
     StatusLancamento Status, string? Observacao);
@@ -114,8 +114,13 @@ public static class NegocioEndpoints
                 {
                     c.Id, c.Nome, c.Tipo, importavel = c.Nome == "Mercado Livre" || c.Nome == "TikTok",
                     taxas = db.CanalTaxas.Where(t => t.CanalId == c.Id)
-                        .Select(t => new { t.ComissaoPct, t.TaxaFixa, t.ImpostoPct }).FirstOrDefault(),
+                        .Select(t => new { t.ComissaoPct, t.TaxaFixa, t.ImpostoPct, t.TaxaFixaPorItem }).FirstOrDefault(),
                 }).ToListAsync(ct)));
+
+        app.MapGet("/financeiro/dre", async (DateOnly? de, DateOnly? ate, DreService s, TimeProvider clock, CancellationToken ct) =>
+            Results.Ok(await s.GerarAsync(Periodo.Normalizar(de, ate, clock), ct)));
+        app.MapPost("/financeiro/recalcular-estimados", async (FinanceiroService s, CancellationToken ct) =>
+            Results.Ok(new { atualizados = await s.RecalcularEstimadosAsync(ct) }));
 
         app.MapPut("/canais/{id:int}/taxas", async (int id, TaxasRequest r, AppDbContext db, CancellationToken ct) =>
         {
@@ -124,7 +129,7 @@ public static class NegocioEndpoints
             if (!await db.Canais.AnyAsync(c => c.Id == id, ct)) return Results.NotFound();
             var t = await db.CanalTaxas.FindAsync([id], ct);
             if (t is null) { t = new CanalTaxas { CanalId = id }; db.CanalTaxas.Add(t); }
-            t.ComissaoPct = r.ComissaoPct; t.TaxaFixa = r.TaxaFixa; t.ImpostoPct = r.ImpostoPct;
+            t.ComissaoPct = r.ComissaoPct; t.TaxaFixa = r.TaxaFixa; t.ImpostoPct = r.ImpostoPct; t.TaxaFixaPorItem = r.TaxaFixaPorItem;
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
         });

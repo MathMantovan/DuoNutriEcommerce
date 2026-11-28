@@ -181,8 +181,9 @@ public class CheckoutService(AppDbContext db, CatalogoService catalogo, IPayment
             FormaPagamento = pl.Metodo == MetodoPagamento.Pix ? "Pix" : $"Cartao {pl.Parcelas}x", SincronizadoEm = agora,
             Financeiro = new PedidoFinanceiro { Comissao = info.Taxa ?? 0m, ValorLiquidoRecebido = info.Liquido, Origem = OrigemFinanceiro.Gateway },
         };
+        var custosLoja = await db.Produtos.Where(p => pl.Itens.Select(i => i.ProdutoId).Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.PrecoCusto, ct);
         foreach (var i in pl.Itens)
-            pedido.Itens.Add(new PedidoItem { ProdutoId = i.ProdutoId, Sku = i.Codigo, Descricao = i.Descricao, Quantidade = i.Quantidade, ValorUnitario = i.ValorUnitario });
+            pedido.Itens.Add(new PedidoItem { ProdutoId = i.ProdutoId, Sku = i.Codigo, Descricao = i.Descricao, Quantidade = i.Quantidade, ValorUnitario = i.ValorUnitario, CustoUnitario = custosLoja.GetValueOrDefault(i.ProdutoId) });
         db.Pedidos.Add(pedido);
         // A reserva passa a "Confirmada": continua descontando da vitrine ate o Bling baixar o estoque de verdade.
         foreach (var r in await db.ReservasEstoque.Where(r => r.PedidoLojaId == pl.Id && r.Status == StatusReserva.Ativa).ToListAsync(ct))

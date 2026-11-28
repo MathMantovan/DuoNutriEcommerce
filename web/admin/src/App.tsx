@@ -6,6 +6,7 @@ import { Carregando } from './components/ui'
 import { api } from './lib/api'
 import Catalogo from './pages/Catalogo'
 import Configuracoes from './pages/Configuracoes'
+import Dre from './pages/Dre'
 import Estoque from './pages/Estoque'
 import Financeiro from './pages/Financeiro'
 import Importacoes from './pages/Importacoes'
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="pedidos" element={<Pedidos />} />
         <Route path="pedidos-loja" element={<PedidosLoja />} />
         <Route path="financeiro" element={<Financeiro />} />
+        <Route path="dre" element={<Dre />} />
         <Route path="margem" element={<Margem />} />
         <Route path="importacoes" element={<Importacoes />} />
         <Route path="configuracoes" element={<Configuracoes />} />

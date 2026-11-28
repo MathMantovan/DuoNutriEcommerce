@@ -95,6 +95,8 @@ public class PedidoItem
     public decimal Quantidade { get; set; }
     public decimal ValorUnitario { get; set; }
     public decimal Desconto { get; set; }
+    /// <summary>Custo unitario no momento da venda (CMV historico). Reprocessar o passado nao muda a margem.</summary>
+    public decimal? CustoUnitario { get; set; }
 }
 
 public class Movimentacao
@@ -141,6 +143,8 @@ public class CanalTaxas
     public int CanalId { get; set; }
     public decimal ComissaoPct { get; set; }
     public decimal TaxaFixa { get; set; }
+    /// <summary>true: a taxa fixa e cobrada por unidade vendida (ex.: Mercado Livre em itens baratos); false: por pedido.</summary>
+    public bool TaxaFixaPorItem { get; set; }
     public decimal ImpostoPct { get; set; }
 }
 

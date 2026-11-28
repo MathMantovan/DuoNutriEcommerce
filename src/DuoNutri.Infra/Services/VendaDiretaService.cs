@@ -43,7 +43,7 @@ public class VendaDiretaService(AppDbContext db, MovimentacaoService movs, TimeP
             pedido.Itens.Add(new PedidoItem
             {
                 ProdutoId = i.ProdutoId, Sku = produtos[i.ProdutoId].Sku, Descricao = produtos[i.ProdutoId].Nome,
-                Quantidade = i.Quantidade, ValorUnitario = i.ValorUnitario,
+                Quantidade = i.Quantidade, ValorUnitario = i.ValorUnitario, CustoUnitario = produtos[i.ProdutoId].PrecoCusto,
             });
         db.Pedidos.Add(pedido);
         await db.SaveChangesAsync(ct);

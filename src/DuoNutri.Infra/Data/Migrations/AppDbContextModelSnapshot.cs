@@ -94,6 +94,9 @@ namespace DuoNutri.Infra.Data.Migrations
                     b.Property<decimal>("TaxaFixa")
                         .HasColumnType("numeric(12,2)");
 
+                    b.Property<bool>("TaxaFixaPorItem")
+                        .HasColumnType("boolean");
+
                     b.HasKey("CanalId");
 
                     b.ToTable("canal_taxas", (string)null);
@@ -501,6 +504,9 @@ namespace DuoNutri.Infra.Data.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("CustoUnitario")
+                        .HasColumnType("numeric(12,2)");
 
                     b.Property<decimal>("Desconto")
                         .HasColumnType("numeric(12,2)");

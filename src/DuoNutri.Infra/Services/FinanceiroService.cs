@@ -104,6 +104,29 @@ public class FinanceiroService(AppDbContext db, TimeProvider clock)
         return new Pagina<LancamentoLista>(total, pagina, tamanho, itens);
     }
 
+    /// <summary>
+    /// Refaz as taxas estimadas (so as de origem "Estimado") com os percentuais atuais de canal_taxas.
+    /// Dados reais (Bling, relatorio, gateway) nunca sao tocados.
+    /// </summary>
+    public async Task<int> RecalcularEstimadosAsync(CancellationToken ct = default)
+    {
+        var taxas = await db.CanalTaxas.ToDictionaryAsync(t => t.CanalId, ct);
+        var pedidos = await db.Pedidos.Include(p => p.Itens).Include(p => p.Financeiro)
+            .Where(p => p.Origem == OrigemPedido.Bling && p.CanalId != null && p.Financeiro != null && p.Financeiro.Origem == OrigemFinanceiro.Estimado)
+            .ToListAsync(ct);
+        var n = 0;
+        foreach (var p in pedidos)
+        {
+            taxas.TryGetValue(p.CanalId!.Value, out var t);
+            var (com, imp) = MargemCalculator.Estimar(p.TotalProdutos, t, p.Itens.Sum(i => i.Quantidade));
+            if (p.Financeiro!.Comissao == com && p.Financeiro.Impostos == imp) continue;
+            p.Financeiro.Comissao = com; p.Financeiro.Impostos = imp; n++;
+        }
+        await db.SaveChangesAsync(ct);
+        if (n > 0) await SincronizarLancamentosDePedidosAsync(null, ct);
+        return n;
+    }
+
     // ---------------- Lancamentos automaticos de vendas ----------------
 
     /// <summary>
@@ -133,7 +156,7 @@ public class FinanceiroService(AppDbContext db, TimeProvider clock)
             var dia = Fuso.DiaDe(p.Data);
             var cat = cats.FirstOrDefault(c => c.Tipo == TipoLancamento.Entrada && p.Canal != null && c.Nome == p.Canal.Nome) ?? catOutras;
             var f = p.Financeiro;
-            var taxas = f is null ? 0m : f.Comissao + f.TarifaEnvio + f.CustoEnvio + f.TaxaParcelamento + f.Impostos + f.Afiliados;
+            var taxas = f is null ? 0m : f.Comissao + f.TarifaEnvio + f.CustoEnvio + f.TaxaParcelamento + f.Impostos + f.Afiliados + f.Reembolso;
             var desc = $"Pedido {p.Numero ?? p.BlingId?.ToString()} - {p.Canal?.Nome ?? "sem canal"}";
 
             mudancas += Upsert(existentes, p.Id, TipoLancamento.Entrada, cat.Id, dia, desc, p.TotalProdutos - p.TotalDesconto, status, null);

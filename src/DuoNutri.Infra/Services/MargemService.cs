@@ -10,7 +10,7 @@ public record PedidoMargem(
     bool Incompleta, bool Estimado,
     List<ItemMargem> Itens);
 
-public record ItemMargem(int? ProdutoId, string Sku, string Nome, decimal Quantidade, decimal Valor);
+public record ItemMargem(int? ProdutoId, string Sku, string Nome, decimal Quantidade, decimal Valor, decimal? Custo = null);
 
 public record MargemLinha(string Chave, int? Id, decimal Receita, decimal Taxas, decimal Custo, decimal Margem,
     decimal? MargemPct, bool Incompleta, string Origem);
@@ -24,13 +24,13 @@ public class MargemService(AppDbContext db)
             .Select(p => new
             {
                 p.Id, p.CanalId, Canal = p.Canal != null ? p.Canal.Nome : "Sem canal", p.Data, p.Origem,
-                Receita = p.TotalProdutos - p.TotalDesconto,
+                Receita = p.TotalProdutos - p.TotalDesconto, Frete = p.TotalFrete,
                 Fin = p.Financeiro,
                 Itens = p.Itens.Select(i => new
                 {
                     i.ProdutoId, i.Sku, i.Descricao, i.Quantidade,
                     Valor = i.Quantidade * i.ValorUnitario - i.Desconto,
-                    Custo = i.Produto != null ? i.Produto.PrecoCusto : null,
+                    Custo = i.CustoUnitario ?? (i.Produto != null ? i.Produto.PrecoCusto : null),
                 }).ToList(),
             }).ToListAsync(ct);
 
@@ -55,11 +55,11 @@ public class MargemService(AppDbContext db)
             var entrada = new MargemEntrada(
                 p.Receita, f?.Comissao ?? 0, f?.TarifaEnvio ?? 0, f?.CustoEnvio ?? 0, f?.TaxaParcelamento ?? 0,
                 f?.Impostos ?? 0, f?.Afiliados ?? 0, f?.Reembolso ?? 0, Math.Round(embalagem, 2),
-                custoMerc, custoCompleto, f?.Origem ?? OrigemFinanceiro.Estimado);
+                custoMerc, custoCompleto, f?.Origem ?? OrigemFinanceiro.Estimado, p.Frete);
             var r = MargemCalculator.Calcular(entrada);
             lista.Add(new PedidoMargem(p.Id, p.CanalId, p.Canal, dia, r.Receita, r.Taxas, r.Custo, r.Margem,
                 r.Incompleta, Estimado: !local && (f is null || f.Origem == OrigemFinanceiro.Estimado),
-                p.Itens.Select(i => new ItemMargem(i.ProdutoId, i.Sku, i.Descricao, i.Quantidade, i.Valor)).ToList()));
+                p.Itens.Select(i => new ItemMargem(i.ProdutoId, i.Sku, i.Descricao, i.Quantidade, i.Valor, i.Custo)).ToList()));
         }
         return lista;
     }
@@ -92,7 +92,7 @@ public class MargemService(AppDbContext db)
             {
                 var peso = total > 0 ? i.Valor / total : (p.Itens.Count > 0 ? 1m / p.Itens.Count : 0m);
                 var chave = i.ProdutoId?.ToString() ?? $"sku:{i.Sku}";
-                decimal? c = i.ProdutoId is { } pid && custos.TryGetValue(pid, out var cc) ? cc : null;
+                decimal? c = i.Custo ?? (i.ProdutoId is { } pid && custos.TryGetValue(pid, out var cc) ? cc : null);
                 acc.TryGetValue(chave, out var a);
                 acc[chave] = (i.ProdutoId, string.IsNullOrEmpty(i.Nome) ? i.Sku : i.Nome,
                     a.Rec + i.Valor, a.Tax + p.Taxas * peso, a.Cus + (c ?? 0m) * i.Quantidade,

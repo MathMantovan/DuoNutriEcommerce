@@ -11,16 +11,17 @@ const ORDEM = ['canais', 'produtos', 'pedidos', 'estoque']
 
 function Taxas({ canal }: { canal: Canal }) {
   const qc = useQueryClient()
-  const [v, setV] = useState({ comissaoPct: String(canal.taxas?.comissaoPct ?? 0), taxaFixa: String(canal.taxas?.taxaFixa ?? 0), impostoPct: String(canal.taxas?.impostoPct ?? 0) })
+  const [v, setV] = useState({ comissaoPct: String(canal.taxas?.comissaoPct ?? 0), taxaFixa: String(canal.taxas?.taxaFixa ?? 0), impostoPct: String(canal.taxas?.impostoPct ?? 0), porItem: canal.taxas?.taxaFixaPorItem ?? false })
   const salvar = useMutation({
-    mutationFn: () => api.put(`/canais/${canal.id}/taxas`, { comissaoPct: Number(v.comissaoPct), taxaFixa: Number(v.taxaFixa), impostoPct: Number(v.impostoPct) }),
+    mutationFn: () => api.put(`/canais/${canal.id}/taxas`, { comissaoPct: Number(v.comissaoPct), taxaFixa: Number(v.taxaFixa), impostoPct: Number(v.impostoPct), taxaFixaPorItem: v.porItem }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['canais'] }),
   })
   return (
-    <div className="grid items-end gap-3 border-b border-borda/70 py-3 last:border-0 sm:grid-cols-[1fr_repeat(3,7rem)_auto]">
+    <div className="grid items-end gap-3 border-b border-borda/70 py-3 last:border-0 sm:grid-cols-[1fr_repeat(2,7rem)_auto_7rem_auto]">
       <span className="text-sm font-medium">{canal.nome}</span>
       <Campo rotulo="Comissão (%)"><Entrada type="number" min={0} max={100} step="0.01" value={v.comissaoPct} onChange={(e) => setV({ ...v, comissaoPct: e.target.value })} /></Campo>
       <Campo rotulo="Taxa fixa (R$)"><Entrada type="number" min={0} step="0.01" value={v.taxaFixa} onChange={(e) => setV({ ...v, taxaFixa: e.target.value })} /></Campo>
+      <label className="flex items-center gap-1 pb-2 text-xs text-suave"><input type="checkbox" checked={v.porItem} onChange={(e) => setV({ ...v, porItem: e.target.checked })} />fixa por item</label>
       <Campo rotulo="Imposto (%)"><Entrada type="number" min={0} max={100} step="0.01" value={v.impostoPct} onChange={(e) => setV({ ...v, impostoPct: e.target.value })} /></Campo>
       <Botao variante="neutro" disabled={salvar.isPending} onClick={() => salvar.mutate()}>{salvar.isSuccess ? 'Salvo ✓' : 'Salvar'}</Botao>
     </div>
@@ -36,6 +37,7 @@ export default function Configuracoes() {
   const hoje = hojeISO()
   const embalagens = useQuery({ queryKey: ['embalagem'], queryFn: () => api.get<Embalagem[]>('/embalagem', { de: hoje.slice(0, 8) + '01', ate: hoje }) })
 
+  const recalcular = useMutation({ mutationFn: () => api.post<{ atualizados: number }>('/financeiro/recalcular-estimados'), onSuccess: () => qc.invalidateQueries() })
   const sincronizar = useMutation({ mutationFn: (r: string) => api.post(`/sync/${r}`), onSuccess: () => setTimeout(() => qc.invalidateQueries({ queryKey: ['config'] }), 3000) })
 
   const [emb, setEmb] = useState({ data: hoje, valor: '', canalId: '', observacao: '' })
@@ -98,6 +100,10 @@ export default function Configuracoes() {
       <Card className="mt-5" titulo="Taxas estimadas por canal">
         <p className="mb-2 text-sm text-suave">Usadas na margem dos pedidos que ainda não têm relatório importado (aparecem como “estimado”). Pedidos com relatório usam o valor real.</p>
         {marketplaces.map((m) => <Taxas key={m.id + JSON.stringify(m.taxas)} canal={m} />)}
+        <div className="mt-3 flex items-center gap-3">
+          <Botao variante="neutro" disabled={recalcular.isPending} onClick={() => recalcular.mutate()}>Recalcular pedidos estimados</Botao>
+          {recalcular.isSuccess && <span className="text-sm text-suave">{recalcular.data.atualizados} pedido(s) atualizado(s).</span>}
+        </div>
       </Card>
 
       <Card className="mt-5" titulo="Despesas de embalagem">
