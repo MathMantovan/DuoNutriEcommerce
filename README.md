@@ -3,7 +3,7 @@
 Monorepo em consolidação (ver plano de arquitetura aprovado).
 
 - `legacy/` — protótipo visual HTML/CSS/JS puro (base da futura loja em Vite + React). Rodar: `cd legacy && python3 -m http.server 8000`.
-- `src/`, `tests/` — backend vindo do **DuoNutriDash** (.NET 9 + EF Core + Postgres + Hangfire + cliente Bling v3). *Migração para .NET 10 e renomeação `Painel.*` → `DuoNutri.*` pendente (Fase 0).*
+- `src/`, `tests/` — backend vindo do **DuoNutriDash** (.NET 9 + EF Core + Postgres + Hangfire + cliente Bling v3). *Migração para .NET 10 e renomeação `DuoNutri.*` → `DuoNutri.*` pendente (Fase 0).*
 - `web/` — front do admin (React 19 + Vite) vindo do Dash.
 - `docs/dash-PLAN.md` — plano original do Dash.
 
