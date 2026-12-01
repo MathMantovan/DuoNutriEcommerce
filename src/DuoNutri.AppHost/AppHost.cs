@@ -27,8 +27,8 @@ var api = builder.AddDotnetProject("api", "../DuoNutri.Api/DuoNutri.Api.csproj")
     .WithReference(db, connectionName: "Default")          // -> ConnectionStrings__Default (vence o valor do .env)
     .WithEnvironment("Admin__Username", "admin")
     .WithEnvironment("Admin__Password", adminPassword)
-    .WithEnvironment("SEED_FAKE_DATA", "true")
-    .WithEnvironment("SEED_VITRINE", "true")
+    .WithEnvironment("SEED_FAKE_DATA", "false")
+    .WithEnvironment("SEED_VITRINE", "false")
     .WithHttpHealthCheck("/health")
     .WaitFor(db);
 
