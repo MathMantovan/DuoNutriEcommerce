@@ -13,6 +13,26 @@ Loja virtual da DuoNutri com painel de gestão, integrada ao **Bling** (que já 
 (Mercado Pago: Pix e cartão) e o financeiro (caixa, margem e DRE).
 
 ## Rodar em desenvolvimento
+
+### Com Aspire (recomendado)
+Requisitos: .NET 10, Node, Docker ou Podman em execução e o CLI do Aspire (`dotnet tool install -g Aspire.Cli`).
+```bash
+aspire run
+```
+Sobe tudo em ordem, cada etapa esperando a anterior ficar saudável: **Postgres → API (`/health`) → admin → loja**.
+O painel do Aspire (link no terminal) mostra estado, logs e URLs.
+
+| Recurso | URL |
+|---|---|
+| API | http://localhost:8080 (Hangfire em `/hangfire`) |
+| Admin | http://localhost:5173 — login `admin` / `admin` |
+| Loja | http://localhost:5174 |
+
+O AppHost ([src/DuoNutri.AppHost](src/DuoNutri.AppHost/AppHost.cs)) cria o Postgres 16 num volume (`duonutri-aspire-pgdata`),
+injeta a connection string, liga `SEED_FAKE_DATA`/`SEED_VITRINE` e roda `npm ci` nos fronts. O `.env` continua valendo
+para o resto (Bling, Mercado Pago etc.). Senha do admin: `dotnet user-secrets set "Parameters:admin-password" "nova" --project src/DuoNutri.AppHost`.
+
+### Manual
 ```bash
 cp .env.example .env      # SEED_FAKE_DATA=true e SEED_VITRINE=true para dados de exemplo
 # Postgres (Docker): docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=troque duonutri-pg ... ou use o compose

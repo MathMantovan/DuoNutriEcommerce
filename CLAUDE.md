@@ -8,10 +8,12 @@ Plano e decisões: `PLAN.md`. Operação/go-live: `docs/DEPLOY.md`.
 - `src/DuoNutri.Core` — entidades e regras puras (sem dependências): margem, estoque da vitrine, slug, CPF.
 - `src/DuoNutri.Infra` — EF Core/Npgsql, cliente Bling v3, sync, serviços (Catálogo, Checkout, Financeiro, DRE, Alertas), jobs Hangfire, Mercado Pago.
 - `src/DuoNutri.Api` — Minimal APIs por feature (`Endpoints/`). Rotas: `/store/*` público, `/admin/*` e demais autenticadas (cookie), `/webhooks/*` com assinatura.
+- `src/DuoNutri.AppHost` — Aspire, só para dev local: Postgres → API → admin → loja, cada um esperando o health check do anterior. Produção segue no `docker-compose.yml`.
 - `tests/` — xUnit. `web/admin` (React 19 + Tailwind), `web/store` (React, SEO por prerender), `legacy/` (protótipo original).
 
 ## Comandos
 ```bash
+aspire run                                 # dev local completo (Postgres, API :8080, admin :5173, loja :5174)
 dotnet build DuoNutri.sln && dotnet test DuoNutri.sln
 # Testes de integração em Postgres real (incluem a corrida de estoque; sem a variável eles são pulados):
 TEST_PG_CONNECTION="Host=localhost;Username=postgres;Database=dntest" dotnet test DuoNutri.sln

@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "src/DuoNutri.AppHost/DuoNutri.AppHost.csproj"
+  }
+}
