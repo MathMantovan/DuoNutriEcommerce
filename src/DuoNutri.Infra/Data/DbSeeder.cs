@@ -62,7 +62,7 @@ public class DbSeeder(AppDbContext db, FinanceiroService financeiro, TimeProvide
         long loja = 1000;
         foreach (var c in mkt)
         {
-            c.BlingLojaId = ++loja;
+            c.LojasBling.Add(new CanalLojaBling { BlingLojaId = ++loja, Descricao = c.Nome });
             db.CanalTaxas.Add(new CanalTaxas { CanalId = c.Id, ComissaoPct = taxas[c.Nome].com, ImpostoPct = taxas[c.Nome].imp });
         }
 

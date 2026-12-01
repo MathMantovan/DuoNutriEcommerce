@@ -92,6 +92,8 @@ public class BlingCanal
     [JsonPropertyName("id")] public long Id { get; set; }
     [JsonPropertyName("descricao")] public string? Descricao { get; set; }
     [JsonPropertyName("tipo")] public string? Tipo { get; set; }
+    /// <summary>1 = ativo, 2 = inativo.</summary>
+    [JsonPropertyName("situacao")] public int? Situacao { get; set; }
 }
 
 public class BlingTokenResposta

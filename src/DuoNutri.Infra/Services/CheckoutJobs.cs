@@ -72,9 +72,11 @@ public class CheckoutJobs(CheckoutService checkout, AppDbContext db, SyncService
                 return;
             }
 
-            var canal = await db.Canais.FirstOrDefaultAsync(c => c.Nome == Canais.Loja, ct);
+            // Loja do Bling do e-commerce proprio: a configurada ou, na falta, uma ativa vinculada ao canal Loja Propria.
+            var lojaBling = blingOpt.Value.LojaProprioId ?? await db.Canais.Where(c => c.Nome == Canais.Loja)
+                .SelectMany(c => c.LojasBling).OrderByDescending(l => l.Ativa).Select(l => (long?)l.BlingLojaId).FirstOrDefaultAsync(ct);
             var blingId = await bling.CriarPedidoVendaAsync(new BlingPedidoNovo(
-                pl.Numero, (pl.PagoEm ?? clock.GetUtcNow()).UtcDateTime, blingOpt.Value.LojaProprioId ?? canal?.BlingLojaId,
+                pl.Numero, (pl.PagoEm ?? clock.GetUtcNow()).UtcDateTime, lojaBling,
                 new BlingContatoNovo(pl.Nome, pl.Documento, pl.Email, pl.Telefone, pl.Cep, pl.Logradouro, pl.NumeroEndereco, pl.Complemento, pl.Bairro, pl.Cidade, pl.Uf),
                 pl.Itens.Select(i => new BlingItemNovo(produtos.First(p => p.Id == i.ProdutoId).BlingId, i.Codigo, i.Descricao, i.Quantidade, i.ValorUnitario)).ToList(),
                 pl.Frete, 0m, $"Pedido da loja {pl.Numero} ({(pl.Metodo == MetodoPagamento.Pix ? "Pix" : "Cartao")})"), ct);

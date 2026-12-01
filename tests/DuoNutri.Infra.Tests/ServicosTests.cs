@@ -127,6 +127,70 @@ public class SyncServiceTests
     }
 
     [Fact]
+    public async Task Varios_canais_do_Bling_com_o_mesmo_nome_caem_no_mesmo_canal()
+    {
+        // Os canais de venda reais da conta: "TikTok" (inativo) e "TikTok Shop" normalizam para TikTok.
+        var (db, sync, bling) = Criar();
+        await new DbSeeder(db, new FinanceiroService(db, new RelogioFixo(Agora)), new RelogioFixo(Agora)).GarantirBaseAsync();
+        bling.Canais.AddRange([
+            new BlingCanal { Id = 206259968, Descricao = "Mercado Livre", Tipo = "MercadoLivre", Situacao = 1 },
+            new BlingCanal { Id = 206297147, Descricao = "Shopee", Tipo = "Shopee", Situacao = 1 },
+            new BlingCanal { Id = 206335997, Descricao = "Amazon", Tipo = "Amazon", Situacao = 1 },
+            new BlingCanal { Id = 206336061, Descricao = "TikTok", Tipo = "TikTok", Situacao = 2 },
+            new BlingCanal { Id = 206344602, Descricao = "TikTok Shop", Tipo = "TikTok", Situacao = 1 },
+        ]);
+        BlingPedidoDetalhe Ped(long id, long loja) => new()
+        {
+            Id = id, Numero = id, Data = "2026-11-20", TotalProdutos = 10m, Total = 10m, Situacao = new BlingSituacao { Id = 9 },
+            Loja = new BlingRef { Id = loja }, Itens = [new BlingPedidoItem { Codigo = "X", Quantidade = 1, Valor = 10m }],
+        };
+        bling.Pedidos.AddRange([Ped(1, 206336061), Ped(2, 206344602)]);   // um pedido antigo do TikTok inativo, um do TikTok Shop
+
+        var r1 = await sync.SyncCanaisAsync();
+        var r2 = await sync.SyncCanaisAsync();   // idempotente
+        await sync.SyncPedidosAsync();
+
+        r1.Inseridos.Should().Be(5);
+        r2.Inseridos.Should().Be(0); r2.Atualizados.Should().Be(5);
+        (await db.Canais.CountAsync(c => c.Nome == "TikTok")).Should().Be(1);
+        var tiktok = await db.Canais.Include(c => c.LojasBling).SingleAsync(c => c.Nome == "TikTok");
+        tiktok.LojasBling.Select(l => (l.BlingLojaId, l.Ativa)).Should().BeEquivalentTo([(206336061L, false), (206344602L, true)]);
+        (await db.Pedidos.Where(p => p.CanalId == tiktok.Id).CountAsync()).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Sync_de_pedidos_numa_instalacao_nova_vincula_os_canais_antes()
+    {
+        var (db, sync, bling) = Criar();
+        bling.Canais.Add(new BlingCanal { Id = 1, Descricao = "Shopee", Situacao = 1 });
+        bling.Pedidos.Add(new BlingPedidoDetalhe
+        {
+            Id = 5, Numero = 5, Data = "2026-11-20", TotalProdutos = 10m, Total = 10m, Situacao = new BlingSituacao { Id = 6 },
+            Loja = new BlingRef { Id = 1 }, Itens = [new BlingPedidoItem { Codigo = "X", Quantidade = 1, Valor = 10m }],
+        });
+
+        await sync.SyncPedidosAsync();   // sem ter rodado o sync de canais
+
+        (await db.Pedidos.Include(p => p.Canal).SingleAsync()).Canal!.Nome.Should().Be("Shopee");
+    }
+
+    [Fact]
+    public async Task Loja_do_Bling_muda_de_canal_quando_vira_a_loja_propria()
+    {
+        var db = Infra.NovoDb();
+        var bling = new ClienteBlingFake();
+        bling.Canais.Add(new BlingCanal { Id = 50, Descricao = "Site", Situacao = 1 });
+        SyncService Sync(long? lojaPropria) => new(db, bling, Microsoft.Extensions.Options.Options.Create(new BlingOptions { LojaProprioId = lojaPropria }),
+            new RelogioFixo(Agora), Microsoft.Extensions.Logging.Abstractions.NullLogger<SyncService>.Instance);
+
+        await Sync(null).SyncCanaisAsync();
+        await Sync(50).SyncCanaisAsync();      // BLING_LOJA_PROPRIO_ID configurado depois
+
+        var loja = await db.CanaisLojasBling.SingleAsync();
+        (await db.Canais.SingleAsync(c => c.Id == loja.CanalId)).Nome.Should().Be(Canais.Loja);
+    }
+
+    [Fact]
     public async Task Pedido_que_muda_de_situacao_e_atualizado_sem_duplicar()
     {
         var (db, sync, bling) = Criar();

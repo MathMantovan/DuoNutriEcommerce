@@ -57,9 +57,6 @@ namespace DuoNutri.Infra.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<long?>("BlingLojaId")
-                        .HasColumnType("bigint");
-
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -71,13 +68,33 @@ namespace DuoNutri.Infra.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BlingLojaId")
-                        .IsUnique();
-
                     b.HasIndex("Nome")
                         .IsUnique();
 
                     b.ToTable("canais", (string)null);
+                });
+
+            modelBuilder.Entity("DuoNutri.Core.CanalLojaBling", b =>
+                {
+                    b.Property<long>("BlingLojaId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("Ativa")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("CanalId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("BlingLojaId");
+
+                    b.HasIndex("CanalId");
+
+                    b.ToTable("canal_lojas_bling", (string)null);
                 });
 
             modelBuilder.Entity("DuoNutri.Core.CanalTaxas", b =>
@@ -890,6 +907,15 @@ namespace DuoNutri.Infra.Data.Migrations
                     b.ToTable("sync_estado", (string)null);
                 });
 
+            modelBuilder.Entity("DuoNutri.Core.CanalLojaBling", b =>
+                {
+                    b.HasOne("DuoNutri.Core.Canal", null)
+                        .WithMany("LojasBling")
+                        .HasForeignKey("CanalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DuoNutri.Core.CanalTaxas", b =>
                 {
                     b.HasOne("DuoNutri.Core.Canal", null)
@@ -1007,6 +1033,11 @@ namespace DuoNutri.Infra.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Produto");
+                });
+
+            modelBuilder.Entity("DuoNutri.Core.Canal", b =>
+                {
+                    b.Navigation("LojasBling");
                 });
 
             modelBuilder.Entity("DuoNutri.Core.CatalogProduct", b =>

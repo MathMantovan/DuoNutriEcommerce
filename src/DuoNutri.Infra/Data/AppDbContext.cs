@@ -7,6 +7,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<BlingToken> BlingTokens => Set<BlingToken>();
     public DbSet<Canal> Canais => Set<Canal>();
+    public DbSet<CanalLojaBling> CanaisLojasBling => Set<CanalLojaBling>();
     public DbSet<Produto> Produtos => Set<Produto>();
     public DbSet<EstoqueSaldo> EstoqueSaldos => Set<EstoqueSaldo>();
     public DbSet<Pedido> Pedidos => Set<Pedido>();
@@ -41,9 +42,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         m.Entity<Canal>(e =>
         {
             e.ToTable("canais");
-            e.HasIndex(x => x.BlingLojaId).IsUnique();
             e.HasIndex(x => x.Nome).IsUnique();
             e.Property(x => x.Nome).HasMaxLength(100);
+            e.HasMany(x => x.LojasBling).WithOne().HasForeignKey(l => l.CanalId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        m.Entity<CanalLojaBling>(e =>
+        {
+            e.ToTable("canal_lojas_bling");
+            e.HasKey(x => x.BlingLojaId);
+            e.Property(x => x.BlingLojaId).ValueGeneratedNever();
+            e.Property(x => x.Descricao).HasMaxLength(200);
+            e.HasIndex(x => x.CanalId);
         });
 
         m.Entity<Produto>(e =>

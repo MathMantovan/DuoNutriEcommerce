@@ -39,22 +39,39 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
         _ => throw new ArgumentException($"Recurso desconhecido: {recurso}"),
     };
 
+    /// <summary>
+    /// Vincula cada canal de venda do Bling ao canal pelo nome normalizado. Varios canais do Bling podem cair no mesmo
+    /// canal (ex.: "TikTok" inativo e "TikTok Shop"); os pedidos de todos entram nele. Inseridos/atualizados contam lojas.
+    /// </summary>
     public async Task<SyncResumo> SyncCanaisAsync(CancellationToken ct = default)
     {
         var sw = Stopwatch.StartNew();
         int ins = 0, upd = 0;
-        var existentes = await db.Canais.ToListAsync(ct);
+        var canais = await db.Canais.Include(c => c.LojasBling).ToListAsync(ct);
         await foreach (var c in bling.ListarCanaisAsync(ct))
         {
             var nome = _o.LojaProprioId == c.Id ? Canais.Loja : Canais.Normalizar(c.Descricao);
-            var canal = existentes.FirstOrDefault(x => x.BlingLojaId == c.Id)
-                        ?? existentes.FirstOrDefault(x => x.BlingLojaId == null && x.Nome == nome);
-            if (canal is null)
+            var destino = canais.FirstOrDefault(x => x.Nome == nome);
+            if (destino is null)
             {
-                canal = new Canal { BlingLojaId = c.Id, Nome = nome, Tipo = c.Tipo ?? "" };
-                db.Canais.Add(canal); existentes.Add(canal); ins++;
+                destino = new Canal { Nome = nome, Tipo = c.Tipo ?? "" };
+                db.Canais.Add(destino); canais.Add(destino);
             }
-            else { canal.BlingLojaId = c.Id; canal.Nome = nome; canal.Tipo = c.Tipo ?? canal.Tipo; upd++; }
+
+            var atual = canais.FirstOrDefault(x => x.LojasBling.Any(l => l.BlingLojaId == c.Id));
+            var loja = atual?.LojasBling.First(l => l.BlingLojaId == c.Id);
+            if (loja is null)
+            {
+                loja = new CanalLojaBling { BlingLojaId = c.Id };
+                destino.LojasBling.Add(loja); ins++;
+            }
+            else
+            {
+                if (atual != destino) { atual!.LojasBling.Remove(loja); destino.LojasBling.Add(loja); }  // ex.: BLING_LOJA_PROPRIO_ID configurado depois
+                upd++;
+            }
+            loja.Descricao = c.Descricao ?? "";
+            loja.Ativa = c.Situacao is null or 1;
         }
         await db.SaveChangesAsync(ct);
         return await Concluir(Recursos.Canais, ins, upd, sw, clock.GetUtcNow(), ct);
@@ -94,6 +111,10 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
 
     public async Task<SyncResumo> SyncPedidosAsync(CancellationToken ct = default)
     {
+        // Pedido so ganha canal se a loja do Bling ja estiver vinculada; e o pedido nao e revisitado ate mudar no Bling.
+        // O job de pedidos roda a cada 10 min e o de canais 1x/dia: numa instalacao nova, vincula os canais antes.
+        if (!await db.CanaisLojasBling.AnyAsync(ct)) await SyncCanaisAsync(ct);
+
         var sw = Stopwatch.StartNew();
         var inicio = clock.GetUtcNow();
         var estado = await Estado(Recursos.Pedidos, ct);
@@ -104,7 +125,7 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
         else
             dataInicial = Fuso.Converter(inicio.AddDays(-_o.CargaInicialDias)).DateTime.Date;
 
-        var canais = await db.Canais.Where(c => c.BlingLojaId != null).ToDictionaryAsync(c => c.BlingLojaId!.Value, ct);
+        var canais = await db.CanaisLojasBling.ToDictionaryAsync(l => l.BlingLojaId, l => l.CanalId, ct);
         var produtosPorBling = await db.Produtos.Where(p => p.BlingId != null)
             .ToDictionaryAsync(p => p.BlingId!.Value, p => p.Id, ct);
         var produtosPorSku = (await db.Produtos.Where(p => p.Sku != "").Select(p => new { p.Sku, p.Id }).ToListAsync(ct))
@@ -204,11 +225,11 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
         return s.Id is null ? "Desconhecida" : $"Situacao {s.Id}";
     }
 
-    private static void Aplicar(Pedido p, BlingPedidoDetalhe d, string situacao, Dictionary<long, Canal> canais, DateTimeOffset agora)
+    private static void Aplicar(Pedido p, BlingPedidoDetalhe d, string situacao, Dictionary<long, int> canais, DateTimeOffset agora)
     {
         p.Numero = d.Numero?.ToString(CultureInfo.InvariantCulture);
         p.NumeroLoja = d.NumeroLoja;
-        p.CanalId = d.Loja?.Id is { } l && canais.TryGetValue(l, out var c) ? c.Id : null;
+        p.CanalId = d.Loja?.Id is { } l && canais.TryGetValue(l, out var c) ? c : null;
         p.Data = ParseData(d.Data);
         p.Situacao = situacao;
         p.TotalProdutos = d.TotalProdutos;

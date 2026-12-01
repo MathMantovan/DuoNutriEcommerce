@@ -20,9 +20,21 @@ public class BlingToken
 public class Canal
 {
     public int Id { get; set; }
-    public long? BlingLojaId { get; set; }
     public string Nome { get; set; } = "";
     public string Tipo { get; set; } = "";
+    /// <summary>Lojas (canais de venda) do Bling que caem neste canal. Ex.: "TikTok" e "TikTok Shop" -> TikTok.</summary>
+    public List<CanalLojaBling> LojasBling { get; set; } = [];
+}
+
+/// <summary>Uma loja/canal de venda do Bling e o canal ao qual seus pedidos pertencem. Um canal pode ter varias.</summary>
+public class CanalLojaBling
+{
+    /// <summary>Id do canal de venda no Bling (chave).</summary>
+    public long BlingLojaId { get; set; }
+    public int CanalId { get; set; }
+    public string Descricao { get; set; } = "";
+    /// <summary>Situacao no Bling (1 = ativa). Lojas inativas continuam mapeadas para os pedidos antigos.</summary>
+    public bool Ativa { get; set; } = true;
 }
 
 public class Produto

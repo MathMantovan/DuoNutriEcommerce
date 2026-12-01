@@ -70,7 +70,7 @@ public class FinanceiroV2Tests
     public async Task Recalcular_estimados_atualiza_so_os_estimados_e_respeita_taxa_por_item()
     {
         var (db, fin, _, _) = Criar();
-        var canal = new Canal { Nome = "Mercado Livre", Tipo = "m", BlingLojaId = 1 };
+        var canal = new Canal { Nome = "Mercado Livre", Tipo = "m", LojasBling = [new CanalLojaBling { BlingLojaId = 1 }] };
         db.Canais.Add(canal); await db.SaveChangesAsync();
         db.CanalTaxas.Add(new CanalTaxas { CanalId = canal.Id, ComissaoPct = 10, TaxaFixa = 6, TaxaFixaPorItem = false });
         Pedido P(long id, OrigemFinanceiro o, decimal com) => new()
