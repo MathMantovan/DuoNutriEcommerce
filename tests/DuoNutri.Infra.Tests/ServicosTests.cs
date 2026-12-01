@@ -159,6 +159,37 @@ public class SyncServiceTests
     }
 
     [Fact]
+    public async Task Situacao_do_pedido_vem_so_com_id_e_recebe_o_nome_padrao_do_Bling()
+    {
+        // A API de pedidos devolve {"id": 9, "valor": 1}, sem nome.
+        var (db, sync, bling) = Criar();
+        BlingPedidoDetalhe Ped(long id, long situacao) => new()
+        {
+            Id = id, Numero = id, Data = "2026-11-20", TotalProdutos = 10m, Total = 10m, Situacao = new BlingSituacao { Id = situacao, Valor = 1 },
+            Itens = [new BlingPedidoItem { Codigo = "X", Quantidade = 1, Valor = 10m }],
+        };
+        bling.Pedidos.AddRange([Ped(1, 9), Ped(2, 15), Ped(3, 12), Ped(4, 777)]);
+
+        await sync.SyncPedidosAsync();
+
+        var porId = await db.Pedidos.ToDictionaryAsync(p => p.BlingId!.Value, p => p.Situacao);
+        porId.Should().BeEquivalentTo(new Dictionary<long, string>
+        {
+            [1] = "Atendido", [2] = "Em andamento", [3] = "Cancelado", [4] = "Situacao 777",
+        });
+    }
+
+    [Fact]
+    public void Situacoes_personalizadas_da_conta_somam_aos_nomes_padrao()
+    {
+        using var sp = Infra.Container(cfg: new() { ["Bling:Situacoes:777"] = "Separação" });
+        var s = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<BlingOptions>>().Value.Situacoes;
+
+        s[777].Should().Be("Separação");
+        s[9].Should().Be("Atendido");
+    }
+
+    [Fact]
     public async Task Sync_de_pedidos_numa_instalacao_nova_vincula_os_canais_antes()
     {
         var (db, sync, bling) = Criar();

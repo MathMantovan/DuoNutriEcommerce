@@ -222,7 +222,8 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
         if (s is null) return "Desconhecida";
         if (s.Id is { } cid && _o.SituacaoCanceladaIds.Contains(cid)) return "Cancelado";
         if (!string.IsNullOrWhiteSpace(s.Nome)) return s.Nome!;
-        return s.Id is null ? "Desconhecida" : $"Situacao {s.Id}";
+        if (s.Id is null) return "Desconhecida";
+        return _o.Situacoes.TryGetValue(s.Id.Value, out var nome) ? nome : $"Situacao {s.Id}";
     }
 
     private static void Aplicar(Pedido p, BlingPedidoDetalhe d, string situacao, Dictionary<long, int> canais, DateTimeOffset agora)

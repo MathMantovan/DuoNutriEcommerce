@@ -38,6 +38,22 @@ public class BlingOptions
     /// </summary>
     public long[] SituacaoCanceladaIds { get; set; } = [12];
 
+    /// <summary>
+    /// Nome da situacao de pedido por id. A API de pedidos devolve so o id ({"id": 9, "valor": 1}); o padrao sao as
+    /// situacoes nativas do modulo Vendas do Bling. Situacoes personalizadas da conta podem ser acrescentadas por
+    /// configuracao: Bling:Situacoes:{id} (env Bling__Situacoes__{id}=Nome). Sem nome conhecido, exibe "Situacao {id}".
+    /// </summary>
+    public Dictionary<long, string> Situacoes { get; set; } = new()
+    {
+        [6] = "Em aberto",
+        [9] = "Atendido",
+        [12] = "Cancelado",
+        [15] = "Em andamento",
+        [18] = "Venda agenciada",
+        [21] = "Em digitação",
+        [24] = "Verificado",
+    };
+
     /// <summary>Id da loja do e-commerce proprio no Bling (Multilojas); mapeia para o canal "Loja Propria".</summary>
     public long? LojaProprioId { get; set; }
 
