@@ -24,7 +24,8 @@ public static class DependencyInjection
         s.AddHttpClient(BlingTokenService.ClienteAuth);
         s.AddSingleton<BlingTokenService>();
         s.AddTransient<BlingAuthHandler>();
-        s.AddSingleton<BlingRateLimitHandler>();
+        s.AddSingleton<BlingRateLimiter>();          // estado do limite: um so por processo
+        s.AddTransient<BlingRateLimitHandler>();     // handler: o HttpClientFactory exige instancia nova por cadeia
 
         var cliente = s.AddHttpClient<IBlingClient, BlingClient>();
         cliente.AddHttpMessageHandler<BlingAuthHandler>();

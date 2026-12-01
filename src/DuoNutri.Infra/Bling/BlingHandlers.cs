@@ -35,15 +35,20 @@ public class BlingAuthHandler(BlingTokenService tokens) : DelegatingHandler
     }
 }
 
-/// <summary>Limita a taxa de requisicoes (padrao ~3/s) espacando as chamadas.</summary>
-public class BlingRateLimitHandler(IOptions<BlingOptions> options) : DelegatingHandler
+/// <summary>
+/// Estado do limite de taxa do Bling (padrao ~3 req/s), compartilhado pelo processo inteiro. Singleton.
+/// Fica fora do handler porque o HttpClientFactory recria a cadeia de handlers periodicamente e exige
+/// instancias novas de DelegatingHandler a cada vez.
+/// </summary>
+public class BlingRateLimiter(IOptions<BlingOptions> options)
 {
     private readonly SemaphoreSlim _trava = new(1, 1);
     private long _proxima; // Stopwatch ticks
     private readonly TimeSpan _intervalo =
         TimeSpan.FromSeconds(1.0 / Math.Max(0.1, options.Value.RequestsPerSecond));
 
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    /// <summary>Espera ate a proxima janela livre e reserva a seguinte.</summary>
+    public async Task AguardarVezAsync(CancellationToken ct)
     {
         await _trava.WaitAsync(ct);
         try
@@ -58,6 +63,15 @@ public class BlingRateLimitHandler(IOptions<BlingOptions> options) : DelegatingH
                        + (long)(_intervalo.TotalSeconds * System.Diagnostics.Stopwatch.Frequency);
         }
         finally { _trava.Release(); }
+    }
+}
+
+/// <summary>Espaca as chamadas ao Bling usando o limitador compartilhado. Transient: nunca reutilize a instancia.</summary>
+public class BlingRateLimitHandler(BlingRateLimiter limiter) : DelegatingHandler
+{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        await limiter.AguardarVezAsync(ct);
         return await base.SendAsync(request, ct);
     }
 }
