@@ -36,6 +36,17 @@ public static class LojaEndpoints
             return Results.Created($"/admin/loja/produtos/{id}", new { skuId = sku.Id, produtoId = produto.Id });
         }));
 
+        // O inventario como a vitrine o ve: o que ja existe no Bling, marcado com quem ja esta publicado.
+        g.MapGet("/inventario", async (string? q, CatalogoService s, CancellationToken ct) =>
+            Results.Ok(await s.InventarioPublicavelAsync(q, ct)));
+
+        // Caminho normal: publicar na vitrine algo que o Bling ja conhece. Nao cria SKU la.
+        g.MapPost("/produtos/{id:int}/skus/vincular", (int id, VincularSkuInput i, CatalogoService s, CancellationToken ct) => Seguro(async () =>
+        {
+            var sku = await s.VincularSkuAsync(id, i, ct);
+            return Results.Created($"/admin/loja/produtos/{id}", new { skuId = sku.Id, produtoId = sku.ProdutoId });
+        }));
+
         g.MapPut("/skus/{skuId:int}", (int skuId, SkuAtualizacao a, CatalogoService s, CancellationToken ct) => Seguro(async () =>
             await s.AtualizarSkuAsync(skuId, a, ct) ? Results.NoContent() : Results.NotFound()));
 

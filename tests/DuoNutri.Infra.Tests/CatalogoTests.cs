@@ -60,8 +60,9 @@ public class CatalogoServiceTests
         produto.BlingId.Should().BeNull();
         sku.Preco.Should().Be(100m);
         (await db.Produtos.CountAsync()).Should().Be(1);
+        // Codigo repetido agora nao e so recusado: a mensagem manda usar o caminho do inventario.
         var act = () => s.CriarSkuAsync(p.Id, Sku());
-        await act.Should().ThrowAsync<ArgumentException>().WithMessage("*codigo*");
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("*DN-001 ja existe no inventario*");
     }
 
     [Fact]
@@ -138,5 +139,138 @@ public class CatalogoJobsTests
         await FluentActions.Awaiting(() => Job(db, fake, false).EnviarSku(id)).Should().ThrowAsync<BlingException>();
         var p = await db.Produtos.FindAsync(id);
         p!.StatusBling.Should().Be(StatusBling.Erro); p.BlingErro.Should().Contain("fora do ar");
+    }
+}
+
+/// <summary>
+/// Caminho normal de publicar na vitrine: escolher um item que o Bling ja conhece. Antes disso so existia
+/// o cadastro do zero, que recusava codigo ja existente — ou seja, nada do inventario chegava na loja.
+/// </summary>
+public class VitrineDoInventarioTests
+{
+    private static (AppDbContext db, CatalogoService s) Novo()
+    {
+        var db = Infra.NovoDb();
+        return (db, new CatalogoService(db, TimeProvider.System));
+    }
+
+    /// <summary>Produto que veio do sync do Bling, com saldo.</summary>
+    private static async Task<Produto> ProdutoDoBling(AppDbContext db, string sku = "WHEY-900", decimal saldo = 42)
+    {
+        var p = new Produto { Sku = sku, Nome = $"Produto {sku}", Ativo = true, BlingId = 9001, AtualizadoEm = DateTimeOffset.UtcNow };
+        db.Produtos.Add(p);
+        await db.SaveChangesAsync();
+        db.EstoqueSaldos.Add(new EstoqueSaldo { ProdutoId = p.Id, Saldo = saldo, AtualizadoEm = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync();
+        return p;
+    }
+
+    private static ProdutoInput Vitrine(string nome = "Whey Protein") => new(nome, null, "desc", "DUO", "proteina", null, null, true);
+
+    [Fact]
+    public async Task Vincula_produto_do_inventario_sem_criar_outro()
+    {
+        var (db, s) = Novo();
+        var produto = await ProdutoDoBling(db);
+        var cat = await s.CriarAsync(Vitrine());
+
+        var sku = await s.VincularSkuAsync(cat.Id, new VincularSkuInput(produto.Id, "900 g", 149.90m, 179.90m, 3, 0));
+
+        sku.ProdutoId.Should().Be(produto.Id);
+        // Nao pode nascer um segundo Produto: o SKU ja existe no Bling.
+        db.Produtos.Count().Should().Be(1);
+        (await db.Produtos.FindAsync(produto.Id))!.StatusBling.Should().Be(StatusBling.Ok);
+    }
+
+    [Fact]
+    public async Task Rotulo_vazio_herda_o_nome_do_produto()
+    {
+        var (db, s) = Novo();
+        var produto = await ProdutoDoBling(db);
+        var cat = await s.CriarAsync(Vitrine());
+
+        var sku = await s.VincularSkuAsync(cat.Id, new VincularSkuInput(produto.Id, "   ", 99m, null, 0, 0));
+
+        sku.Rotulo.Should().Be(produto.Nome);
+    }
+
+    [Fact]
+    public async Task Recusa_produto_que_ja_esta_na_vitrine()
+    {
+        var (db, s) = Novo();
+        var produto = await ProdutoDoBling(db, "CREA-300");
+        var a = await s.CriarAsync(Vitrine("Creatina"));
+        var b = await s.CriarAsync(Vitrine("Creatina Kit"));
+        await s.VincularSkuAsync(a.Id, new VincularSkuInput(produto.Id, "300 g", 120m, null, 0, 0));
+
+        var erro = await FluentActions.Awaiting(() => s.VincularSkuAsync(b.Id, new VincularSkuInput(produto.Id, "300 g", 120m, null, 0, 0)))
+            .Should().ThrowAsync<ArgumentException>();
+        erro.WithMessage("*CREA-300*ja esta na vitrine*");
+    }
+
+    [Fact]
+    public async Task Recusa_produto_inexistente_no_inventario()
+    {
+        var (_, s) = Novo();
+        var cat = await s.CriarAsync(Vitrine());
+        await FluentActions.Awaiting(() => s.VincularSkuAsync(cat.Id, new VincularSkuInput(404, "x", 10m, null, 0, 0)))
+            .Should().ThrowAsync<ArgumentException>().WithMessage("*nao encontrado no inventario*");
+    }
+
+    [Fact]
+    public async Task Valida_preco_igual_ao_cadastro_do_zero()
+    {
+        var (db, s) = Novo();
+        var produto = await ProdutoDoBling(db);
+        var cat = await s.CriarAsync(Vitrine());
+        await FluentActions.Awaiting(() => s.VincularSkuAsync(cat.Id, new VincularSkuInput(produto.Id, "900 g", 0m, null, 0, 0)))
+            .Should().ThrowAsync<ArgumentException>().WithMessage("*maior que zero*");
+    }
+
+    [Fact]
+    public async Task Cadastro_do_zero_com_codigo_do_inventario_aponta_o_caminho_certo()
+    {
+        var (db, s) = Novo();
+        await ProdutoDoBling(db, "WHEY-900");
+        var cat = await s.CriarAsync(Vitrine());
+
+        var erro = await FluentActions.Awaiting(() => s.CriarSkuAsync(cat.Id,
+            new SkuInput("WHEY-900", "900 g", 149.90m, null, 0, 0, null, null, null, null, null, null)))
+            .Should().ThrowAsync<ArgumentException>();
+        erro.WithMessage("*ja existe no inventario*inventario*");
+    }
+
+    [Fact]
+    public async Task Inventario_marca_quem_ja_esta_publicado()
+    {
+        var (db, s) = Novo();
+        var publicado = await ProdutoDoBling(db, "WHEY-900");
+        await ProdutoDoBling(db, "CREA-300", saldo: 8);
+        var cat = await s.CriarAsync(Vitrine("Whey Protein"));
+        await s.VincularSkuAsync(cat.Id, new VincularSkuInput(publicado.Id, "900 g", 149.90m, null, 0, 0));
+
+        var lista = await s.InventarioPublicavelAsync(null);
+
+        lista.Should().HaveCount(2);
+        var whey = lista.Single(x => x.Sku == "WHEY-900");
+        whey.JaNaVitrine.Should().BeTrue();
+        whey.VitrineNome.Should().Be("Whey Protein");
+        whey.Saldo.Should().Be(42);
+
+        var crea = lista.Single(x => x.Sku == "CREA-300");
+        crea.JaNaVitrine.Should().BeFalse();
+        crea.VitrineNome.Should().BeNull();
+        crea.Saldo.Should().Be(8);
+    }
+
+    [Fact]
+    public async Task Inventario_filtra_por_sku_ou_nome()
+    {
+        var (db, s) = Novo();
+        await ProdutoDoBling(db, "WHEY-900");
+        await ProdutoDoBling(db, "CREA-300");
+
+        (await s.InventarioPublicavelAsync("crea")).Should().ContainSingle(x => x.Sku == "CREA-300");
+        (await s.InventarioPublicavelAsync("WHEY")).Should().ContainSingle(x => x.Sku == "WHEY-900");
     }
 }

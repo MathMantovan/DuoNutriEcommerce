@@ -11,6 +11,14 @@ public record SkuInput(string Codigo, string Rotulo, decimal Preco, decimal? Pre
 public record SkuAtualizacao(string Rotulo, decimal Preco, decimal? PrecoDe, int EstoqueSeguranca, int Ordem, bool Ativo);
 public record ImagemInput(string Url, string Alt, int Ordem);
 
+/// <summary>Põe na vitrine um produto que já existe no inventário. Só dados de apresentação: código, custo,
+/// EAN e dimensões já vieram do Bling e não se redigita nada disso.</summary>
+public record VincularSkuInput(int ProdutoId, string Rotulo, decimal Preco, decimal? PrecoDe, int EstoqueSeguranca, int Ordem);
+
+/// <summary>Linha do inventário vista pela vitrine. <paramref name="VitrineNome"/> diz onde já está publicado.</summary>
+public record ProdutoInventario(int ProdutoId, string Sku, string Nome, decimal Saldo, decimal? PrecoCusto,
+    bool JaNaVitrine, string? VitrineNome);
+
 public record VarianteLoja(int SkuId, string Codigo, string Rotulo, decimal Preco, decimal? PrecoDe, int Disponivel);
 public record ImagemLoja(string Url, string Alt);
 public record ProdutoLojaResumo(string Slug, string Nome, string Marca, string Categoria, decimal PrecoMinimo, decimal? PrecoDeMinimo,
@@ -77,10 +85,11 @@ public class CatalogoService(AppDbContext db, TimeProvider clock)
         if (!await db.CatalogProducts.AnyAsync(p => p.Id == catalogId, ct)) throw new ArgumentException("Produto nao encontrado.");
         var codigo = (i.Codigo ?? "").Trim().ToUpperInvariant();
         if (codigo.Length == 0) throw new ArgumentException("Codigo do SKU e obrigatorio.");
-        if (i.Preco <= 0) throw new ArgumentException("Preco deve ser maior que zero.");
-        if (i.PrecoDe is { } de && de <= i.Preco) throw new ArgumentException("Preco 'de' deve ser maior que o preco atual.");
-        if (i.EstoqueSeguranca < 0) throw new ArgumentException("Estoque de seguranca nao pode ser negativo.");
-        if (await db.Produtos.AnyAsync(p => p.Sku == codigo, ct)) throw new ArgumentException("Ja existe um SKU com este codigo.");
+        ValidarPrecos(i.Preco, i.PrecoDe, i.EstoqueSeguranca);
+        // Este caminho e so para produto que ainda nao existe no Bling. O que ja existe entra pela vitrine
+        // com VincularSkuAsync, sem recadastro e sem escrita no Bling.
+        if (await db.Produtos.AnyAsync(p => p.Sku == codigo, ct))
+            throw new ArgumentException($"O SKU {codigo} ja existe no inventario. Use \"Do inventario\" para publica-lo na vitrine.");
 
         var cat = await db.CatalogProducts.FindAsync([catalogId], ct);
         var agora = clock.GetUtcNow();
@@ -101,11 +110,78 @@ public class CatalogoService(AppDbContext db, TimeProvider clock)
         return (sku, produto);
     }
 
+    /// <summary>
+    /// O inventário visto pela vitrine: o que o Bling já conhece, com a marca de quem já está publicado.
+    /// Produto já na vitrine continua na lista (some só geraria o "cadê o item"), mas vem marcado.
+    /// </summary>
+    public async Task<List<ProdutoInventario>> InventarioPublicavelAsync(string? termo, CancellationToken ct = default)
+    {
+        var q = db.Produtos.AsNoTracking().Where(p => p.Ativo);
+        if (!string.IsNullOrWhiteSpace(termo))
+        {
+            var t = termo.Trim().ToLower();
+            q = q.Where(p => p.Sku.ToLower().Contains(t) || p.Nome.ToLower().Contains(t));
+        }
+
+        return await q.OrderBy(p => p.Nome).Take(30)
+            .Select(p => new ProdutoInventario(
+                p.Id,
+                p.Sku,
+                p.Nome,
+                db.EstoqueSaldos.Where(s => s.ProdutoId == p.Id).Select(s => s.Saldo).FirstOrDefault(),
+                p.PrecoCusto,
+                db.SkusVitrine.Any(s => s.ProdutoId == p.Id),
+                db.SkusVitrine.Where(s => s.ProdutoId == p.Id)
+                    .Select(s => db.CatalogProducts.Where(c => c.Id == s.CatalogProductId).Select(c => c.Nome).FirstOrDefault())
+                    .FirstOrDefault()))
+            .ToListAsync(ct);
+    }
+
+    /// <summary>
+    /// Liga um produto do inventário a um produto da vitrine. Não cria <see cref="Produto"/> nem escreve no
+    /// Bling: o SKU já existe lá, e é de lá que o saldo continua vindo.
+    /// </summary>
+    public async Task<SkuVitrine> VincularSkuAsync(int catalogId, VincularSkuInput i, CancellationToken ct = default)
+    {
+        if (!await db.CatalogProducts.AnyAsync(p => p.Id == catalogId, ct)) throw new ArgumentException("Produto nao encontrado.");
+        ValidarPrecos(i.Preco, i.PrecoDe, i.EstoqueSeguranca);
+
+        var produto = await db.Produtos.FirstOrDefaultAsync(p => p.Id == i.ProdutoId, ct)
+            ?? throw new ArgumentException("Produto nao encontrado no inventario.");
+        if (!produto.Ativo) throw new ArgumentException("Produto inativo no inventario.");
+
+        // sku_vitrine tem indice unico em produto_id: um item do inventario aparece em uma variante so.
+        if (await db.SkusVitrine.AnyAsync(s => s.ProdutoId == produto.Id, ct))
+            throw new ArgumentException($"O produto {produto.Sku} ja esta na vitrine.");
+
+        var sku = new SkuVitrine
+        {
+            CatalogProductId = catalogId,
+            ProdutoId = produto.Id,
+            Rotulo = string.IsNullOrWhiteSpace(i.Rotulo) ? produto.Nome : i.Rotulo.Trim(),
+            Preco = i.Preco,
+            PrecoDe = i.PrecoDe,
+            EstoqueSeguranca = i.EstoqueSeguranca,
+            Ordem = i.Ordem,
+        };
+        db.SkusVitrine.Add(sku);
+
+        var cat = await db.CatalogProducts.FindAsync([catalogId], ct);
+        cat!.AtualizadoEm = clock.GetUtcNow();
+        await db.SaveChangesAsync(ct);
+        return sku;
+    }
+
+    private static void ValidarPrecos(decimal preco, decimal? precoDe, int estoqueSeguranca)
+    {
+        if (preco <= 0) throw new ArgumentException("Preco deve ser maior que zero.");
+        if (precoDe is { } de && de <= preco) throw new ArgumentException("Preco 'de' deve ser maior que o preco atual.");
+        if (estoqueSeguranca < 0) throw new ArgumentException("Estoque de seguranca nao pode ser negativo.");
+    }
+
     public async Task<bool> AtualizarSkuAsync(int skuId, SkuAtualizacao a, CancellationToken ct = default)
     {
-        if (a.Preco <= 0) throw new ArgumentException("Preco deve ser maior que zero.");
-        if (a.PrecoDe is { } de && de <= a.Preco) throw new ArgumentException("Preco 'de' deve ser maior que o preco atual.");
-        if (a.EstoqueSeguranca < 0) throw new ArgumentException("Estoque de seguranca nao pode ser negativo.");
+        ValidarPrecos(a.Preco, a.PrecoDe, a.EstoqueSeguranca);
         var s = await db.SkusVitrine.FindAsync([skuId], ct);
         if (s is null) return false;
         s.Rotulo = a.Rotulo; s.Preco = a.Preco; s.PrecoDe = a.PrecoDe; s.EstoqueSeguranca = a.EstoqueSeguranca;
