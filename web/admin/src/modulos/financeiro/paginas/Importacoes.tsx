@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { Tabela } from '../components/Tabela'
-import { Aviso, Badge, Botao, Campo, Card, Carregando, Selecao, Titulo } from '../components/ui'
-import { api } from '../lib/api'
-import { dataHoraBR, moeda } from '../lib/format'
-import type { Canal, ImportacaoLista, PreviaImportacao } from '../lib/tipos'
+import { Tabela } from '@/compartilhado/componentes/Tabela'
+import { Aviso, Badge, Botao, Campo, Card, Carregando, Selecao, Titulo } from '@/compartilhado/componentes/ui'
+import { api } from '@/compartilhado/lib/api'
+import { dataHoraBR, moeda } from '@/compartilhado/lib/format'
+import type { Canal } from '@/compartilhado/lib/tipos'
+import type { ImportacaoLista, PreviaImportacao } from '@/modulos/financeiro/tipos'
 
 export default function Importacoes() {
   const qc = useQueryClient()
@@ -14,18 +15,18 @@ export default function Importacoes() {
   const [previa, setPrevia] = useState<PreviaImportacao | null>(null)
   const [concluido, setConcluido] = useState(false)
 
-  const canais = useQuery({ queryKey: ['canais'], queryFn: () => api.get<Canal[]>('/canais') })
-  const historico = useQuery({ queryKey: ['importacoes'], queryFn: () => api.get<ImportacaoLista[]>('/importacoes') })
+  const canais = useQuery({ queryKey: ['canais'], queryFn: () => api.get<Canal[]>('/admin/vendas/canais') })
+  const historico = useQuery({ queryKey: ['importacoes'], queryFn: () => api.get<ImportacaoLista[]>('/admin/financeiro/importacoes') })
   const marketplaces = (canais.data ?? []).filter((c) => c.tipo === 'marketplace')
   const canalSel = marketplaces.find((c) => String(c.id) === canalId)
 
   const form = () => { const f = new FormData(); f.append('arquivo', arquivo!); return f }
   const gerarPrevia = useMutation({
-    mutationFn: () => api.upload<PreviaImportacao>(`/importacoes/${canalId}`, form()),
+    mutationFn: () => api.upload<PreviaImportacao>(`/admin/financeiro/importacoes/${canalId}`, form()),
     onSuccess: (p) => { setPrevia(p); setConcluido(false) },
   })
   const confirmar = useMutation({
-    mutationFn: () => api.upload(`/importacoes/${canalId}`, form(), { confirmar: true }),
+    mutationFn: () => api.upload(`/admin/financeiro/importacoes/${canalId}`, form(), { confirmar: true }),
     onSuccess: () => {
       setConcluido(true); setPrevia(null); setArquivo(null)
       if (input.current) input.current.value = ''

@@ -1,13 +1,8 @@
 using System.Security.Claims;
-using Hangfire;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using DuoNutri.Core;
 using DuoNutri.Infra.Bling;
-using DuoNutri.Infra.Data;
-using DuoNutri.Infra.Sync;
 
 namespace DuoNutri.Api.Endpoints;
 
@@ -44,9 +39,12 @@ public static class AuthEndpoints
         app.MapGet("/auth/me", (ClaimsPrincipal u) => Results.Ok(new { usuario = u.Usuario() }));
     }
 
+    // Fica em /auth/bling/* mesmo com o resto da integracao em /admin/sistema/*: o link de redirecionamento
+    // esta registrado no app do Bling e em docs/DEPLOY.md, e mover exigiria reconfigurar fora do repositorio.
     public static void MapBling(this WebApplication app)
     {
         const string cookie = "bling.state";
+        const string destinoPainel = "/sistema/bling";
 
         app.MapGet("/auth/bling/login", (HttpContext ctx, BlingTokenService tokens, IOptions<BlingOptions> o) =>
         {
@@ -63,51 +61,14 @@ public static class AuthEndpoints
         {
             var esperado = ctx.Request.Cookies[cookie];
             ctx.Response.Cookies.Delete(cookie);
-            var destino = cfg["FRONTEND_URL"] ?? "/";
+            var destino = (cfg["FRONTEND_URL"] ?? "/").TrimEnd('/') + destinoPainel;
             if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(state) || state != esperado)
-                return Results.Redirect($"{destino.TrimEnd('/')}/configuracoes?bling=erro-state");
+                return Results.Redirect($"{destino}?bling=erro-state");
             try { await tokens.TrocarCodigoAsync(code); }
-            catch (BlingException) { return Results.Redirect($"{destino.TrimEnd('/')}/configuracoes?bling=erro"); }
-            return Results.Redirect($"{destino.TrimEnd('/')}/configuracoes?bling=ok");
+            catch (BlingException) { return Results.Redirect($"{destino}?bling=erro"); }
+            return Results.Redirect($"{destino}?bling=ok");
         });
 
         app.MapGet("/auth/bling/status", async (BlingTokenService tokens) => Results.Ok(await tokens.StatusAsync()));
-    }
-
-    public static void MapSync(this WebApplication app)
-    {
-        app.MapPost("/sync/{recurso}", (string recurso, IBackgroundJobClient jobs) =>
-        {
-            var r = recurso.ToLowerInvariant();
-            if (r == "tudo")
-            {
-                // Ordem importa: canais/produtos antes de pedidos/estoque.
-                var a = jobs.Enqueue<SyncJobs>(j => j.Canais(default));
-                var b = jobs.ContinueJobWith<SyncJobs>(a, j => j.Produtos(default));
-                var c = jobs.ContinueJobWith<SyncJobs>(b, j => j.Pedidos(default));
-                jobs.ContinueJobWith<SyncJobs>(c, j => j.Estoque(default));
-                return Results.Accepted(value: new { enfileirado = Recursos.Todos });
-            }
-            switch (r)
-            {
-                case Recursos.Canais: jobs.Enqueue<SyncJobs>(j => j.Canais(default)); break;
-                case Recursos.Produtos: jobs.Enqueue<SyncJobs>(j => j.Produtos(default)); break;
-                case Recursos.Pedidos: jobs.Enqueue<SyncJobs>(j => j.Pedidos(default)); break;
-                case Recursos.Estoque: jobs.Enqueue<SyncJobs>(j => j.Estoque(default)); break;
-                default: return Results.BadRequest(new { erro = $"Recurso desconhecido: {recurso}" });
-            }
-            return Results.Accepted(value: new { enfileirado = new[] { r } });
-        });
-
-        app.MapGet("/sync/estado", async (AppDbContext db) =>
-            Results.Ok(await db.SyncEstados.AsNoTracking().OrderBy(s => s.Recurso)
-                .Select(s => new { s.Recurso, s.UltimaExecucaoOk, s.UltimoResumo }).ToListAsync()));
-
-        app.MapGet("/config", async (BlingTokenService tokens, AppDbContext db) =>
-        {
-            var estado = await db.SyncEstados.AsNoTracking().OrderBy(s => s.Recurso)
-                .Select(s => new { s.Recurso, s.UltimaExecucaoOk, s.UltimoResumo }).ToListAsync();
-            return Results.Ok(new { bling = await tokens.StatusAsync(), sincronizacoes = estado });
-        });
     }
 }

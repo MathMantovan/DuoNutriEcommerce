@@ -125,14 +125,20 @@ app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
     return Results.Json(new { status = banco ? "ok" : "degradado", banco }, statusCode: banco ? 200 : 503);
 }).AllowAnonymous();
 
+// Autenticacao e o shell do painel: nao pertencem a modulo nenhum.
 app.MapAuth();
 app.MapBling();
-app.MapSync();
+app.MapShell();
+
+// Modulos do painel. Um prefixo por modulo, para a fronteira existir na rota e nao so no menu.
+app.MapInicio();
+app.MapLoja();
 app.MapEstoque();
-app.MapDashboard();
+app.MapVendas();
 app.MapFinanceiro();
-app.MapImportacoes();
-app.MapCatalogoAdmin();
+app.MapSistema();
+
+// Publico: vitrine, checkout e webhooks.
 app.MapCatalogoLoja();
 app.MapCheckout();
 app.MapBlingWebhook();

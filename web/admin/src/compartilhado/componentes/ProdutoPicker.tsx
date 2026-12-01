@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { api } from '../lib/api'
-import { numero } from '../lib/format'
-import type { ProdutoBusca } from '../lib/tipos'
+import { api } from '@/compartilhado/lib/api'
+import { numero } from '@/compartilhado/lib/format'
+import type { ProdutoBusca } from '@/compartilhado/lib/tipos'
 import { Entrada } from './ui'
 
 /** Busca de produto por SKU/nome com debounce. */

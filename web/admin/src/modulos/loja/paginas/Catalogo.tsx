@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Aviso, Badge, Botao, Campo, Card, Carregando, Entrada, ErroQuery, Modal, Selecao, Titulo, Vazio } from '../components/ui'
-import { api } from '../lib/api'
-import { moeda } from '../lib/format'
-import type { ProdutoAdmin, SkuAdmin } from '../lib/tipos'
+import { Aviso, Badge, Botao, Campo, Card, Carregando, Entrada, ErroQuery, Modal, Selecao, Titulo, Vazio } from '@/compartilhado/componentes/ui'
+import { api } from '@/compartilhado/lib/api'
+import { moeda } from '@/compartilhado/lib/format'
+import type { ProdutoAdmin, SkuAdmin } from '@/modulos/loja/tipos'
 
 const CATEGORIAS = ['proteina', 'creatina', 'pre', 'vitamina', 'kit']
 const BADGE = { Ok: 'verde', Pendente: 'amarelo', Erro: 'vermelho' } as const
@@ -11,7 +11,7 @@ const num = (s: string) => Number(s.replace(',', '.'))
 
 export default function Catalogo() {
   const qc = useQueryClient()
-  const lista = useQuery({ queryKey: ['catalogo'], queryFn: () => api.get<ProdutoAdmin[]>('/admin/catalogo/produtos') })
+  const lista = useQuery({ queryKey: ['catalogo'], queryFn: () => api.get<ProdutoAdmin[]>('/admin/loja/produtos') })
   const [editando, setEditando] = useState<number | 'novo' | null>(null)
   const atual = lista.data?.find((p) => p.id === editando) ?? null
 
@@ -52,7 +52,7 @@ function Editor({ produto, aoSalvar }: { produto: ProdutoAdmin | null; aoSalvar:
   const salvar = useMutation({
     mutationFn: () => {
       const corpo = { ...f, slug: f.slug || null, seoTitulo: f.seoTitulo || null, seoDescricao: f.seoDescricao || null }
-      return produto ? api.put<ProdutoAdmin>(`/admin/catalogo/produtos/${produto.id}`, corpo) : api.post<ProdutoAdmin>('/admin/catalogo/produtos', corpo)
+      return produto ? api.put<ProdutoAdmin>(`/admin/loja/produtos/${produto.id}`, corpo) : api.post<ProdutoAdmin>('/admin/loja/produtos', corpo)
     },
     onSuccess: (p) => aoSalvar(p.id),
   })
@@ -85,16 +85,16 @@ function Skus({ produto }: { produto: ProdutoAdmin }) {
   const vazio = { codigo: '', rotulo: '', preco: '', precoDe: '', seguranca: '0', ean: '', peso: '', custo: '' }
   const [n, setN] = useState(vazio)
   const criar = useMutation({
-    mutationFn: () => api.post(`/admin/catalogo/produtos/${produto.id}/skus`, {
+    mutationFn: () => api.post(`/admin/loja/produtos/${produto.id}/skus`, {
       codigo: n.codigo, rotulo: n.rotulo, preco: num(n.preco), precoDe: n.precoDe ? num(n.precoDe) : null, estoqueSeguranca: Number(n.seguranca) || 0,
       ordem: produto.skus.length, ean: n.ean || null, pesoGramas: n.peso ? Number(n.peso) : null, alturaCm: null, larguraCm: null, comprimentoCm: null,
       precoCusto: n.custo ? num(n.custo) : null,
     }),
     onSuccess: () => { setN(vazio); refresh() },
   })
-  const reenviar = useMutation({ mutationFn: (id: number) => api.post(`/admin/catalogo/skus/${id}/reenviar`), onSuccess: refresh })
+  const reenviar = useMutation({ mutationFn: (id: number) => api.post(`/admin/loja/skus/${id}/reenviar`), onSuccess: refresh })
   const atualizar = useMutation({
-    mutationFn: (s: SkuAdmin) => api.put(`/admin/catalogo/skus/${s.id}`, { rotulo: s.rotulo, preco: s.preco, precoDe: s.precoDe, estoqueSeguranca: s.estoqueSeguranca, ordem: s.ordem, ativo: s.ativo }),
+    mutationFn: (s: SkuAdmin) => api.put(`/admin/loja/skus/${s.id}`, { rotulo: s.rotulo, preco: s.preco, precoDe: s.precoDe, estoqueSeguranca: s.estoqueSeguranca, ordem: s.ordem, ativo: s.ativo }),
     onSuccess: refresh,
   })
   const s = (k: keyof typeof n) => (e: { target: { value: string } }) => setN({ ...n, [k]: e.target.value })
@@ -139,14 +139,14 @@ function Imagens({ produto }: { produto: ProdutoAdmin }) {
   const refresh = () => qc.invalidateQueries({ queryKey: ['catalogo'] })
   const [url, setUrl] = useState('')
   const add = useMutation({
-    mutationFn: (u: string) => api.post(`/admin/catalogo/produtos/${produto.id}/imagens`, { url: u, alt: produto.nome, ordem: produto.imagens.length }),
+    mutationFn: (u: string) => api.post(`/admin/loja/produtos/${produto.id}/imagens`, { url: u, alt: produto.nome, ordem: produto.imagens.length }),
     onSuccess: () => { setUrl(''); refresh() },
   })
-  const remover = useMutation({ mutationFn: (id: number) => api.del(`/admin/catalogo/imagens/${id}`), onSuccess: refresh })
+  const remover = useMutation({ mutationFn: (id: number) => api.del(`/admin/loja/imagens/${id}`), onSuccess: refresh })
   const upload = useMutation({
     mutationFn: async (file: File) => {
       const fd = new FormData(); fd.append('arquivo', file)
-      const r = await api.upload<{ url: string }>('/admin/catalogo/upload', fd)
+      const r = await api.upload<{ url: string }>('/admin/loja/upload', fd)
       return add.mutateAsync(r.url)
     },
   })

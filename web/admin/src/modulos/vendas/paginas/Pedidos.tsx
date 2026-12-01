@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { SeletorPeriodo, useIntervalo } from '../components/Periodo'
-import { Paginacao, Tabela } from '../components/Tabela'
-import { Badge, Card, Carregando, ErroQuery, Selecao, Titulo } from '../components/ui'
-import { api } from '../lib/api'
-import { corCanal, dataHoraBR, moeda } from '../lib/format'
-import type { Canal, Pagina, PedidoLista } from '../lib/tipos'
+import { SeletorPeriodo, useIntervalo } from '@/compartilhado/componentes/Periodo'
+import { Paginacao, Tabela } from '@/compartilhado/componentes/Tabela'
+import { Badge, Card, Carregando, ErroQuery, Selecao, Titulo } from '@/compartilhado/componentes/ui'
+import { api } from '@/compartilhado/lib/api'
+import { corCanal, dataHoraBR, moeda } from '@/compartilhado/lib/format'
+import type { Canal, Pagina } from '@/compartilhado/lib/tipos'
+import type { PedidoLista } from '@/modulos/vendas/tipos'
 
 export default function Pedidos() {
   const [iv, setIv] = useIntervalo('30d')
@@ -13,10 +14,10 @@ export default function Pedidos() {
   const [situacao, setSituacao] = useState('')
   const [pagina, setPagina] = useState(1)
 
-  const canais = useQuery({ queryKey: ['canais'], queryFn: () => api.get<Canal[]>('/canais') })
-  const situacoes = useQuery({ queryKey: ['situacoes'], queryFn: () => api.get<string[]>('/pedidos/situacoes') })
+  const canais = useQuery({ queryKey: ['canais'], queryFn: () => api.get<Canal[]>('/admin/vendas/canais') })
+  const situacoes = useQuery({ queryKey: ['situacoes'], queryFn: () => api.get<string[]>('/admin/vendas/pedidos/situacoes') })
   const q = { de: iv.de, ate: iv.ate, canal, situacao, pagina, tamanho: 25 }
-  const lista = useQuery({ queryKey: ['pedidos', q], queryFn: () => api.get<Pagina<PedidoLista>>('/pedidos', q) })
+  const lista = useQuery({ queryKey: ['pedidos', q], queryFn: () => api.get<Pagina<PedidoLista>>('/admin/vendas/pedidos', q) })
 
   const refil = <T,>(f: (v: T) => void) => (v: T) => { f(v); setPagina(1) }
 

@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { ProdutoPicker } from '../components/ProdutoPicker'
-import { Tabela } from '../components/Tabela'
-import { Aviso, Badge, Botao, Campo, Card, Carregando, Entrada, ErroQuery, Selecao, Titulo } from '../components/ui'
-import { api } from '../lib/api'
-import { dataHoraBR, hojeISO, moeda, somarDias } from '../lib/format'
-import type { Canal, Pagina, PedidoLista, ProdutoBusca } from '../lib/tipos'
+import { ProdutoPicker } from '@/compartilhado/componentes/ProdutoPicker'
+import { Tabela } from '@/compartilhado/componentes/Tabela'
+import { Aviso, Badge, Botao, Campo, Card, Carregando, Entrada, ErroQuery, Selecao, Titulo } from '@/compartilhado/componentes/ui'
+import { api } from '@/compartilhado/lib/api'
+import { dataHoraBR, hojeISO, moeda, somarDias } from '@/compartilhado/lib/format'
+import type { Canal, Pagina, ProdutoBusca } from '@/compartilhado/lib/tipos'
+import type { PedidoLista } from '@/modulos/vendas/tipos'
 
 interface ItemForm { produto: ProdutoBusca | null; quantidade: string; valor: string }
 const itemVazio = (): ItemForm => ({ produto: null, quantidade: '1', valor: '' })
@@ -23,13 +24,13 @@ export default function VendasDiretas() {
   const [itens, setItens] = useState<ItemForm[]>([itemVazio()])
   const [ok, setOk] = useState<string | null>(null)
 
-  const canais = useQuery({ queryKey: ['canais'], queryFn: () => api.get<Canal[]>('/canais') })
+  const canais = useQuery({ queryKey: ['canais'], queryFn: () => api.get<Canal[]>('/admin/vendas/canais') })
   const canalDireta = canais.data?.find((c) => c.tipo === 'direta')
   const hoje = hojeISO()
   const lista = useQuery({
     queryKey: ['vendas-diretas', canalDireta?.id],
     enabled: !!canalDireta,
-    queryFn: () => api.get<Pagina<PedidoLista>>('/pedidos', { de: somarDias(hoje, -90), ate: hoje, canal: canalDireta!.id, pagina: 1, tamanho: 20 }),
+    queryFn: () => api.get<Pagina<PedidoLista>>('/admin/vendas/pedidos', { de: somarDias(hoje, -90), ate: hoje, canal: canalDireta!.id, pagina: 1, tamanho: 20 }),
   })
 
   const subtotal = itens.reduce((s, i) => s + (Number(i.quantidade) || 0) * (Number(i.valor) || 0), 0)
@@ -39,7 +40,7 @@ export default function VendasDiretas() {
 
   const criar = useMutation({
     mutationFn: () =>
-      api.post('/vendas-diretas', {
+      api.post('/admin/vendas/diretas', {
         data, cliente: cliente || null, formaPagamento: pagamento, pago, desconto: Number(desconto) || 0, frete: Number(frete) || 0, observacao: obs || null,
         itens: itens.filter((i) => i.produto).map((i) => ({ produtoId: i.produto!.id, quantidade: Number(i.quantidade), valorUnitario: Number(i.valor) })),
       }),
@@ -50,7 +51,7 @@ export default function VendasDiretas() {
     },
   })
   const cancelar = useMutation({
-    mutationFn: (id: number) => api.post(`/vendas-diretas/${id}/cancelar`),
+    mutationFn: (id: number) => api.post(`/admin/vendas/diretas/${id}/cancelar`),
     onSuccess: () => { for (const k of ['vendas-diretas', 'estoque', 'movs', 'financeiro', 'resumo', 'pedidos']) qc.invalidateQueries({ queryKey: [k] }) },
   })
 

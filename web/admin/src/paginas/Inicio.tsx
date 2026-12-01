@@ -1,21 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { SeletorPeriodo, useIntervalo } from '../components/Periodo'
-import { Tabela } from '../components/Tabela'
-import { Aviso, Badge, Card, Carregando, ErroQuery, Kpi, Titulo } from '../components/ui'
-import { api } from '../lib/api'
-import { corCanal, dataBR, moeda, numero, percentual, variacao } from '../lib/format'
-import type { PontoSerie, Resumo, TopProduto } from '../lib/tipos'
+import { SeletorPeriodo, useIntervalo } from '@/compartilhado/componentes/Periodo'
+import { Tabela } from '@/compartilhado/componentes/Tabela'
+import { Aviso, Badge, Card, Carregando, ErroQuery, Kpi, Titulo } from '@/compartilhado/componentes/ui'
+import { api } from '@/compartilhado/lib/api'
+import { corCanal, dataBR, moeda, numero, percentual, variacao } from '@/compartilhado/lib/format'
+import type { PontoSerie, Resumo, TopProduto } from '@/paginas/tipos'
 
 export default function Visao() {
   const [iv, setIv] = useIntervalo('30d')
   const q = { de: iv.de, ate: iv.ate }
   const dias = (new Date(iv.ate).getTime() - new Date(iv.de).getTime()) / 86_400_000 + 1
 
-  const resumo = useQuery({ queryKey: ['resumo', q], queryFn: () => api.get<Resumo>('/dashboard/resumo', q) })
-  const serie = useQuery({ queryKey: ['serie', q, dias], queryFn: () => api.get<PontoSerie[]>('/dashboard/serie', { ...q, agrupamento: dias > 45 ? 'semana' : 'dia' }) })
-  const top = useQuery({ queryKey: ['top', q], queryFn: () => api.get<TopProduto[]>('/dashboard/top-produtos', { ...q, limite: 10 }) })
+  const resumo = useQuery({ queryKey: ['resumo', q], queryFn: () => api.get<Resumo>('/admin/inicio/resumo', q) })
+  const serie = useQuery({ queryKey: ['serie', q, dias], queryFn: () => api.get<PontoSerie[]>('/admin/inicio/serie', { ...q, agrupamento: dias > 45 ? 'semana' : 'dia' }) })
+  const top = useQuery({ queryKey: ['top', q], queryFn: () => api.get<TopProduto[]>('/admin/inicio/top-produtos', { ...q, limite: 10 }) })
 
   const { linhas, canais } = useMemo(() => {
     const porPeriodo = new Map<string, Record<string, number | string>>()

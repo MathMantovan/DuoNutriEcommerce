@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { SeletorPeriodo, useIntervalo } from '../components/Periodo'
-import { Tabela } from '../components/Tabela'
-import { Aviso, Badge, Card, Carregando, ErroQuery, Titulo, cx } from '../components/ui'
-import { api } from '../lib/api'
-import { corCanal, moeda, percentual } from '../lib/format'
-import type { MargemLinha } from '../lib/tipos'
+import { SeletorPeriodo, useIntervalo } from '@/compartilhado/componentes/Periodo'
+import { Tabela } from '@/compartilhado/componentes/Tabela'
+import { Aviso, Badge, Card, Carregando, ErroQuery, Titulo, cx } from '@/compartilhado/componentes/ui'
+import { api } from '@/compartilhado/lib/api'
+import { corCanal, moeda, percentual } from '@/compartilhado/lib/format'
+import type { MargemLinha } from '@/modulos/financeiro/tipos'
 
 const BADGE_ORIGEM = { real: 'verde', estimado: 'amarelo', misto: 'azul' } as const
 
@@ -13,7 +13,7 @@ export default function Margem() {
   const [iv, setIv] = useIntervalo('30d')
   const [agrup, setAgrup] = useState<'canal' | 'produto'>('canal')
   const q = { de: iv.de, ate: iv.ate, agrupamento: agrup }
-  const dados = useQuery({ queryKey: ['margem', q], queryFn: () => api.get<MargemLinha[]>('/dashboard/margem', q) })
+  const dados = useQuery({ queryKey: ['margem', q], queryFn: () => api.get<MargemLinha[]>('/admin/financeiro/margem', q) })
   const incompletas = dados.data?.filter((l) => l.incompleta).length ?? 0
 
   return (

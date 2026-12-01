@@ -7,9 +7,11 @@ Plano e decisões: `PLAN.md`. Operação/go-live: `docs/DEPLOY.md`.
 ## Estrutura
 - `src/DuoNutri.Core` — entidades e regras puras (sem dependências): margem, estoque da vitrine, slug, CPF.
 - `src/DuoNutri.Infra` — EF Core/Npgsql, cliente Bling v3, sync, serviços (Catálogo, Checkout, Financeiro, DRE, Alertas), jobs Hangfire, Mercado Pago.
-- `src/DuoNutri.Api` — Minimal APIs por feature (`Endpoints/`). Rotas: `/store/*` público, `/admin/*` e demais autenticadas (cookie), `/webhooks/*` com assinatura.
+- `src/DuoNutri.Api` — Minimal APIs, **um arquivo por módulo** (`Endpoints/`). Rotas: `/store/*` público, `/webhooks/*` com assinatura, `/admin/<módulo>/*` autenticadas (cookie).
+  Os módulos são `loja`, `estoque`, `vendas`, `financeiro`, `sistema`, mais `inicio` (visão geral). `ShellEndpoints` guarda o que não é de módulo nenhum (`/config`, `/alertas`, `/produtos/busca`); o OAuth do Bling fica em `/auth/bling/*` porque o redirect está registrado fora do repo.
 - `src/DuoNutri.AppHost` — Aspire, só para dev local: Postgres → API → admin → loja, cada um esperando o health check do anterior. Produção segue no `docker-compose.yml`.
-- `tests/` — xUnit. `web/admin` (React 19 + Tailwind), `web/store` (React, SEO por prerender), `legacy/` (protótipo original).
+- `web/admin` (React 19 + Tailwind) — espelha os mesmos módulos: `src/modulos/<módulo>/{paginas,tipos.ts}`, `src/compartilhado/` (componentes e libs de mais de um módulo), `src/app/` (`Layout`, `nav.ts`), `src/paginas/` (visão geral e login). Imports usam o alias `@/`. O menu e as rotas saem de `app/nav.ts`.
+- `tests/` — xUnit. `web/store` (React, SEO por prerender), `legacy/` (protótipo original).
 
 ## Comandos
 ```bash
@@ -36,6 +38,8 @@ O gateway de pagamento é o **fake** só em Development (`Pagamentos:Fake`); `PO
 9. Pedido cancelado fica no banco mas sai dos totais (`PedidoQueries.Validos`).
 
 ## Convenções
+- **Módulo é trabalho, não origem do dado.** Um módulo é um trabalho recorrente, com objetos e cadência próprios. Quase tudo nasce no Bling, então agrupar por origem não delimita nada — por isso estoque é módulo e integração não é (virou `sistema`, a sala de máquinas). Feature nova entra no módulo cujo trabalho ela faz, com o prefixo de rota e a pasta do módulo; se não couber em nenhum, o módulo que falta é o que precisa ser discutido, não mais uma rota solta.
+- No front, um módulo **não importa de `modulos/<outro>/`**. Se um tipo precisa atravessar, ele sobe para `compartilhado/`. Página que chama endpoint de outro módulo é exceção e leva comentário dizendo por quê (hoje: `Canais` → recalcular estimados, `Inventário` → sincronizar saldo).
 - Sem MediatR/CQRS/camadas extras: serviço por feature, endpoint fino, validação com `ArgumentException` → 400.
 - Mensagens ao usuário em português. Commits pequenos e em português.
 - Mudou o modelo? Gere a migration; o CI falha se houver mudança pendente.

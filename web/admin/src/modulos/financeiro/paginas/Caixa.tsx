@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { SeletorPeriodo, useIntervalo } from '../components/Periodo'
-import { Paginacao, Tabela } from '../components/Tabela'
-import { Aviso, Badge, Botao, Campo, Card, Carregando, Entrada, ErroQuery, Kpi, Modal, Selecao, Titulo } from '../components/ui'
-import { api, urlApi } from '../lib/api'
-import { dataBR, hojeISO, moeda, percentual } from '../lib/format'
-import type { Categoria, Lancamento, MesFluxo, Pagina, ResumoFinanceiro } from '../lib/tipos'
+import { SeletorPeriodo, useIntervalo } from '@/compartilhado/componentes/Periodo'
+import { Paginacao, Tabela } from '@/compartilhado/componentes/Tabela'
+import { Aviso, Badge, Botao, Campo, Card, Carregando, Entrada, ErroQuery, Kpi, Modal, Selecao, Titulo } from '@/compartilhado/componentes/ui'
+import { api, urlApi } from '@/compartilhado/lib/api'
+import { dataBR, hojeISO, moeda, percentual } from '@/compartilhado/lib/format'
+import type { Pagina } from '@/compartilhado/lib/tipos'
+import type { Categoria, Lancamento, MesFluxo, ResumoFinanceiro } from '@/modulos/financeiro/tipos'
 
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 const COR_STATUS = { Pago: 'verde', Pendente: 'amarelo', Cancelado: 'cinza' } as const
@@ -23,20 +24,20 @@ export default function Financeiro() {
   const q = { de: iv.de, ate: iv.ate }
   const ano = Number(iv.ate.slice(0, 4))
 
-  const resumo = useQuery({ queryKey: ['financeiro', 'resumo', q], queryFn: () => api.get<ResumoFinanceiro>('/financeiro/resumo', q) })
-  const fluxo = useQuery({ queryKey: ['financeiro', 'fluxo', ano], queryFn: () => api.get<MesFluxo[]>('/financeiro/fluxo-mensal', { ano }) })
-  const cats = useQuery({ queryKey: ['financeiro', 'categorias'], queryFn: () => api.get<Categoria[]>('/financeiro/categorias') })
-  const lista = useQuery({ queryKey: ['financeiro', 'lancamentos', q, pagina, tipo], queryFn: () => api.get<Pagina<Lancamento>>('/financeiro/lancamentos', { ...q, tipo, pagina, tamanho: 20 }) })
+  const resumo = useQuery({ queryKey: ['financeiro', 'resumo', q], queryFn: () => api.get<ResumoFinanceiro>('/admin/financeiro/resumo', q) })
+  const fluxo = useQuery({ queryKey: ['financeiro', 'fluxo', ano], queryFn: () => api.get<MesFluxo[]>('/admin/financeiro/fluxo-mensal', { ano }) })
+  const cats = useQuery({ queryKey: ['financeiro', 'categorias'], queryFn: () => api.get<Categoria[]>('/admin/financeiro/categorias') })
+  const lista = useQuery({ queryKey: ['financeiro', 'lancamentos', q, pagina, tipo], queryFn: () => api.get<Pagina<Lancamento>>('/admin/financeiro/lancamentos', { ...q, tipo, pagina, tamanho: 20 }) })
 
   const invalidar = () => qc.invalidateQueries({ queryKey: ['financeiro'] })
   const salvar = useMutation({
     mutationFn: (f: Form) => {
       const corpo = { data: f.data, categoriaId: Number(f.categoriaId), descricao: f.descricao, contraparte: f.contraparte || null, valor: Number(f.valor.replace(',', '.')), status: f.status, observacao: f.observacao || null }
-      return f.id ? api.put(`/financeiro/lancamentos/${f.id}`, corpo) : api.post('/financeiro/lancamentos', corpo)
+      return f.id ? api.put(`/admin/financeiro/lancamentos/${f.id}`, corpo) : api.post('/admin/financeiro/lancamentos', corpo)
     },
     onSuccess: () => { setForm(null); invalidar() },
   })
-  const excluir = useMutation({ mutationFn: (id: number) => api.del(`/financeiro/lancamentos/${id}`), onSuccess: invalidar })
+  const excluir = useMutation({ mutationFn: (id: number) => api.del(`/admin/financeiro/lancamentos/${id}`), onSuccess: invalidar })
 
   const enviar = (e: FormEvent) => { e.preventDefault(); if (form) salvar.mutate(form) }
   const r = resumo.data
@@ -47,10 +48,10 @@ export default function Financeiro() {
       <Titulo sub="Receitas e despesas realizadas (lançamentos pagos). Vendas dos canais entram automaticamente." acao={
         <div className="flex flex-wrap items-center gap-2">
           <SeletorPeriodo valor={iv} onChange={(i) => { setIv(i); setPagina(1) }} />
-          <a href={urlApi('/financeiro/exportar', q)} className="inline-flex items-center rounded-lg border border-borda bg-white px-3.5 py-2 text-sm font-medium hover:bg-slate-50">Exportar xlsx</a>
+          <a href={urlApi('/admin/financeiro/exportar', q)} className="inline-flex items-center rounded-lg border border-borda bg-white px-3.5 py-2 text-sm font-medium hover:bg-slate-50">Exportar xlsx</a>
         </div>
       }>
-        Financeiro
+        Caixa
       </Titulo>
 
       {resumo.isPending && <Carregando />}

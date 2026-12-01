@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Aviso, Badge, Botao, Card, Carregando, ErroQuery, Titulo, Vazio } from '../components/ui'
-import { api } from '../lib/api'
-import { dataHoraBR, moeda } from '../lib/format'
+import { Aviso, Badge, Botao, Card, Carregando, ErroQuery, Titulo, Vazio } from '@/compartilhado/componentes/ui'
+import { api } from '@/compartilhado/lib/api'
+import { dataHoraBR, moeda } from '@/compartilhado/lib/format'
 
 type PedidoLoja = {
   id: number; numero: string; status: string; motivoStatus: string | null; nome: string; email: string; total: number; metodo: string

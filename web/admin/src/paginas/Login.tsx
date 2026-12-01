@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Aviso, Botao, Campo, Entrada } from '../components/ui'
-import { api } from '../lib/api'
+import { Aviso, Botao, Campo, Entrada } from '@/compartilhado/componentes/ui'
+import { api } from '@/compartilhado/lib/api'
 
 export default function Login() {
   const qc = useQueryClient()

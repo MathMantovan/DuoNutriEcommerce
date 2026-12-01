@@ -27,3 +27,18 @@ body {
 .num {
   font-variant-numeric: tabular-nums;
 }
+
+/* Superficies do navegador que nao desenhamos, mas que tambem sao da interface. */
+::selection {
+  background: var(--color-marca-100);
+  color: var(--color-marca-700);
+}
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-suave) 40%, transparent) transparent;
+}
+input,
+select,
+textarea {
+  caret-color: var(--color-marca-600);
+}

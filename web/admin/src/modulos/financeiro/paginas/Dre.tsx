@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { SeletorPeriodo, useIntervalo } from '../components/Periodo'
-import { Aviso, Card, Carregando, ErroQuery, Titulo } from '../components/ui'
-import { api } from '../lib/api'
-import { moeda, percentual } from '../lib/format'
+import { SeletorPeriodo, useIntervalo } from '@/compartilhado/componentes/Periodo'
+import { Aviso, Card, Carregando, ErroQuery, Titulo } from '@/compartilhado/componentes/ui'
+import { api } from '@/compartilhado/lib/api'
+import { moeda, percentual } from '@/compartilhado/lib/format'
 
 type Dre = {
   receitaBruta: number; freteCobrado: number; reembolsos: number; receitaLiquida: number; cmv: number; lucroBruto: number
@@ -21,7 +21,7 @@ function Linha({ rotulo, valor, negativo, forte }: { rotulo: string; valor: numb
 
 export default function DrePagina() {
   const [iv, setIv] = useIntervalo()
-  const q = useQuery({ queryKey: ['dre', iv.de, iv.ate], queryFn: () => api.get<Dre>('/financeiro/dre', { de: iv.de, ate: iv.ate }) })
+  const q = useQuery({ queryKey: ['dre', iv.de, iv.ate], queryFn: () => api.get<Dre>('/admin/financeiro/dre', { de: iv.de, ate: iv.ate }) })
   const d = q.data
   return (
     <>

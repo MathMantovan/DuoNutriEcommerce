@@ -79,14 +79,5 @@ public static class CheckoutEndpoints
             return Results.Accepted();
         });
 
-        var adm = app.MapGroup("/admin/loja");
-        adm.MapGet("/pedidos", async (AppDbContext db, CancellationToken ct) =>
-            await db.PedidosLoja.AsNoTracking().OrderByDescending(p => p.CriadoEm).Take(200)
-                .Select(p => new { p.Id, p.Numero, p.Status, p.MotivoStatus, p.Nome, p.Email, p.Total, p.Metodo, p.CriadoEm, p.PagoEm, p.BlingStatus, p.BlingErro }).ToListAsync(ct));
-        adm.MapPost("/pedidos/{id:int}/reenviar-bling", (int id, IBackgroundJobClient jobs) =>
-        {
-            jobs.Enqueue<CheckoutJobs>(j => j.EnviarAoBling(id, default));
-            return Results.Accepted();
-        });
     }
 }

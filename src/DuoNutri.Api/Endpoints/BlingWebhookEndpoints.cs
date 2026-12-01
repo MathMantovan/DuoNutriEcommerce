@@ -3,7 +3,6 @@ using System.Text;
 using Hangfire;
 using Microsoft.Extensions.Options;
 using DuoNutri.Infra.Bling;
-using DuoNutri.Infra.Services;
 using DuoNutri.Infra.Sync;
 
 namespace DuoNutri.Api.Endpoints;
@@ -12,8 +11,6 @@ public static class BlingWebhookEndpoints
 {
     public static void MapBlingWebhook(this WebApplication app)
     {
-        app.MapGet("/alertas", (AlertasService s, CancellationToken ct) => s.ListarAsync(ct));
-
         // Webhook do Bling (estoques/pedidos). Assinatura HMAC-SHA256 do corpo com o client secret no header
         // X-Bling-Signature-256 ("sha256=<hex>"). Formato do payload a confirmar com o primeiro evento real:
         // por isso qualquer evento valido apenas dispara o sync correspondente (que e idempotente).

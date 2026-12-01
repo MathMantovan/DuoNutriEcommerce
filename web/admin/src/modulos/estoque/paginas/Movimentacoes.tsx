@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { ProdutoPicker } from '../components/ProdutoPicker'
-import { Paginacao, Tabela } from '../components/Tabela'
-import { Aviso, Badge, Botao, Campo, Card, Carregando, Entrada, ErroQuery, Selecao, Titulo } from '../components/ui'
-import { api } from '../lib/api'
-import { dataHoraBR, moeda, numero } from '../lib/format'
-import type { MovimentacaoLista, Pagina, ProdutoBusca } from '../lib/tipos'
+import { ProdutoPicker } from '@/compartilhado/componentes/ProdutoPicker'
+import { Paginacao, Tabela } from '@/compartilhado/componentes/Tabela'
+import { Aviso, Badge, Botao, Campo, Card, Carregando, Entrada, ErroQuery, Selecao, Titulo } from '@/compartilhado/componentes/ui'
+import { api } from '@/compartilhado/lib/api'
+import { dataHoraBR, moeda, numero } from '@/compartilhado/lib/format'
+import type { Pagina, ProdutoBusca } from '@/compartilhado/lib/tipos'
+import type { MovimentacaoLista } from '@/modulos/estoque/tipos'
 
 const TIPOS = [
   { id: 'Entrada', rotulo: 'Entrada de mercadoria', dica: 'Soma a quantidade ao saldo do Bling.' },
@@ -26,12 +27,12 @@ export default function Movimentacoes() {
   const [obs, setObs] = useState('')
   const [ok, setOk] = useState<string | null>(null)
 
-  const modo = useQuery({ queryKey: ['mov-modo'], queryFn: () => api.get<{ somenteLeitura: boolean }>('/movimentacoes/modo') })
-  const hist = useQuery({ queryKey: ['movs', pagina], queryFn: () => api.get<Pagina<MovimentacaoLista>>('/movimentacoes', { pagina, tamanho: 15 }), refetchInterval: 15_000 })
+  const modo = useQuery({ queryKey: ['mov-modo'], queryFn: () => api.get<{ somenteLeitura: boolean }>('/admin/estoque/movimentacoes/modo') })
+  const hist = useQuery({ queryKey: ['movs', pagina], queryFn: () => api.get<Pagina<MovimentacaoLista>>('/admin/estoque/movimentacoes', { pagina, tamanho: 15 }), refetchInterval: 15_000 })
 
   const criar = useMutation({
     mutationFn: () =>
-      api.post<{ id: number; somenteLeitura: boolean }>('/movimentacoes', {
+      api.post<{ id: number; somenteLeitura: boolean }>('/admin/estoque/movimentacoes', {
         produtoId: produto!.id, tipo, quantidade: Number(quantidade.replace(',', '.')),
         custoUnitario: custo ? Number(custo.replace(',', '.')) : null, observacao: obs || null,
         atualizarCusto: tipo === 'Entrada' && !!custo && atualizarCusto,
@@ -44,7 +45,7 @@ export default function Movimentacoes() {
   })
 
   const enviar = (e: FormEvent) => { e.preventDefault(); setOk(null); if (produto) criar.mutate() }
-  const reenviar = useMutation({ mutationFn: (id: number) => api.post(`/movimentacoes/${id}/reenviar`), onSuccess: () => qc.invalidateQueries({ queryKey: ['movs'] }) })
+  const reenviar = useMutation({ mutationFn: (id: number) => api.post(`/admin/estoque/movimentacoes/${id}/reenviar`), onSuccess: () => qc.invalidateQueries({ queryKey: ['movs'] }) })
 
   return (
     <>

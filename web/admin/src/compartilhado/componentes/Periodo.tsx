@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { hojeISO, somarDias } from '../lib/format'
+import { hojeISO, somarDias } from '@/compartilhado/lib/format'
 import { cx, Entrada } from './ui'
 
 export interface Intervalo {

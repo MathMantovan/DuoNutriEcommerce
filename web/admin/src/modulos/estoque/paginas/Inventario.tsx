@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Tabela } from '../components/Tabela'
-import { Aviso, Badge, Botao, Card, Carregando, Entrada, ErroQuery, Titulo } from '../components/ui'
-import { api } from '../lib/api'
-import { dataHoraBR, moeda, numero } from '../lib/format'
-import type { EstoqueLinha } from '../lib/tipos'
+import { Tabela } from '@/compartilhado/componentes/Tabela'
+import { Aviso, Badge, Botao, Card, Carregando, Entrada, ErroQuery, Titulo } from '@/compartilhado/componentes/ui'
+import { api } from '@/compartilhado/lib/api'
+import { dataHoraBR, moeda, numero } from '@/compartilhado/lib/format'
+import type { EstoqueLinha } from '@/modulos/estoque/tipos'
 
 /** Edição inline: clica no valor, edita, Enter salva, Esc cancela. */
 function CelulaEditavel({ valor, onSalvar, formato, passo = 1, vazioTexto = '–' }: { valor: number | null; onSalvar: (v: number | null) => Promise<unknown>; formato: (v: number | null) => string; passo?: number; vazioTexto?: string }) {
@@ -36,10 +36,10 @@ export default function Estoque() {
   const qc = useQueryClient()
   const [apenasAbaixo, setApenasAbaixo] = useState(false)
   const [busca, setBusca] = useState('')
-  const lista = useQuery({ queryKey: ['estoque', apenasAbaixo], queryFn: () => api.get<EstoqueLinha[]>('/estoque', { abaixoMinimo: apenasAbaixo }) })
+  const lista = useQuery({ queryKey: ['estoque', apenasAbaixo], queryFn: () => api.get<EstoqueLinha[]>('/admin/estoque/saldos', { abaixoMinimo: apenasAbaixo }) })
   const invalidar = () => qc.invalidateQueries({ queryKey: ['estoque'] })
-  const minimo = useMutation({ mutationFn: ({ id, v }: { id: number; v: number | null }) => api.put(`/produtos/${id}/estoque-minimo`, { minimo: v ?? 0 }), onSuccess: invalidar })
-  const custo = useMutation({ mutationFn: ({ id, v }: { id: number; v: number | null }) => api.put(`/produtos/${id}/custo`, { custo: v }), onSuccess: invalidar })
+  const minimo = useMutation({ mutationFn: ({ id, v }: { id: number; v: number | null }) => api.put(`/admin/estoque/produtos/${id}/estoque-minimo`, { minimo: v ?? 0 }), onSuccess: invalidar })
+  const custo = useMutation({ mutationFn: ({ id, v }: { id: number; v: number | null }) => api.put(`/admin/estoque/produtos/${id}/custo`, { custo: v }), onSuccess: invalidar })
 
   const dados = lista.data ?? []
   const abaixo = dados.filter((d) => d.abaixoDoMinimo).length
@@ -47,8 +47,9 @@ export default function Estoque() {
 
   return (
     <>
-      <Titulo sub="Saldo vem do Bling (fonte única do estoque). Mínimo e custo são cadastrados aqui." acao={<Botao variante="neutro" onClick={() => api.post('/sync/estoque')}>Atualizar saldos</Botao>}>
-        Estoque
+      {/* Puxar saldo agora aciona o job do modulo Sistema: a maquina de sync e compartilhada. */}
+      <Titulo sub="Saldo vem do Bling (fonte única do estoque). Mínimo e custo são cadastrados aqui." acao={<Botao variante="neutro" onClick={() => api.post('/admin/sistema/sync/estoque')}>Atualizar saldos</Botao>}>
+        Inventário
       </Titulo>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
