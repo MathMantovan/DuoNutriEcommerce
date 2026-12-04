@@ -7,7 +7,7 @@ namespace DuoNutri.Infra.Services;
 public record ProdutoInput(string Nome, string? Slug, string Descricao, string Marca, string Categoria,
     string? SeoTitulo, string? SeoDescricao, bool Publicado);
 public record SkuInput(string Codigo, string Rotulo, decimal Preco, decimal? PrecoDe, int EstoqueSeguranca, int Ordem,
-    string? Ean, int? PesoGramas, int? AlturaCm, int? LarguraCm, int? ComprimentoCm, decimal? PrecoCusto);
+    string? Ean, int? PesoGramas, int? AlturaCm, int? LarguraCm, int? ComprimentoCm);
 public record SkuAtualizacao(string Rotulo, decimal Preco, decimal? PrecoDe, int EstoqueSeguranca, int Ordem, bool Ativo);
 public record ImagemInput(string Url, string Alt, int Ordem);
 
@@ -95,7 +95,8 @@ public class CatalogoService(AppDbContext db, TimeProvider clock)
         var agora = clock.GetUtcNow();
         var produto = new Produto
         {
-            Sku = codigo, Nome = $"{cat!.Nome} {i.Rotulo}".Trim(), Ativo = true, AtualizadoEm = agora, PrecoCusto = i.PrecoCusto,
+            // Sem custo: ele chega do Bling no sync seguinte, junto com o BlingId.
+            Sku = codigo, Nome = $"{cat!.Nome} {i.Rotulo}".Trim(), Ativo = true, AtualizadoEm = agora,
             Ean = i.Ean, PesoGramas = i.PesoGramas, AlturaCm = i.AlturaCm, LarguraCm = i.LarguraCm, ComprimentoCm = i.ComprimentoCm,
             StatusBling = StatusBling.Pendente,
         };

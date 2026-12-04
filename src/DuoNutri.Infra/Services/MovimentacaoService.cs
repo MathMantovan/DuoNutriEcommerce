@@ -9,7 +9,7 @@ using DuoNutri.Infra.Sync;
 namespace DuoNutri.Infra.Services;
 
 public record NovaMovimentacao(int ProdutoId, TipoMovimentacao Tipo, decimal Quantidade, decimal? CustoUnitario,
-    string? Observacao, bool AtualizarCusto = false, bool GerarLancamento = true);
+    string? Observacao, bool GerarLancamento = true);
 
 public record MovimentacaoLista(int Id, int ProdutoId, string Sku, string Produto, TipoMovimentacao Tipo,
     decimal Quantidade, decimal? CustoUnitario, string? Observacao, DateTimeOffset CriadoEm, string CriadoPor,
@@ -39,7 +39,6 @@ public class MovimentacaoService(AppDbContext db, IBlingClient bling, SyncServic
 
         if (n.Tipo == TipoMovimentacao.Entrada && n.CustoUnitario is > 0)
         {
-            if (n.AtualizarCusto) produto.PrecoCusto = n.CustoUnitario;
             if (n.GerarLancamento)
             {
                 await db.SaveChangesAsync(ct);   // precisa do id da movimentacao

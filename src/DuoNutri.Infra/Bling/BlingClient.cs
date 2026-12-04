@@ -11,6 +11,8 @@ public interface IBlingClient
     IAsyncEnumerable<BlingPedidoResumo> ListarPedidosAsync(DateTime? dataInicial, DateTime? dataAlteracaoInicial, CancellationToken ct = default);
     Task<BlingPedidoDetalhe?> ObterPedidoAsync(long id, CancellationToken ct = default);
     IAsyncEnumerable<BlingProduto> ListarProdutosAsync(DateTime? dataAlteracaoInicial, CancellationToken ct = default);
+    /// <summary>GET /produtos/{id}. A listagem nao traz "precos"; o detalhe traz, e e de onde vem o custo.</summary>
+    Task<BlingProduto?> ObterProdutoAsync(long id, CancellationToken ct = default);
     IAsyncEnumerable<BlingSaldo> ListarSaldosAsync(IEnumerable<long> idsProdutos, CancellationToken ct = default);
     IAsyncEnumerable<BlingCanal> ListarCanaisAsync(CancellationToken ct = default);
     Task LancarEstoqueAsync(long produtoId, char operacao, decimal quantidade, decimal? custo, string? observacao, CancellationToken ct = default);
@@ -37,6 +39,12 @@ public class BlingClient(HttpClient http, IOptions<BlingOptions> options) : IBli
     public async Task<BlingPedidoDetalhe?> ObterPedidoAsync(long id, CancellationToken ct = default)
     {
         var r = await GetAsync<BlingItem<BlingPedidoDetalhe>>($"/pedidos/vendas/{id}", ct);
+        return r?.Data;
+    }
+
+    public async Task<BlingProduto?> ObterProdutoAsync(long id, CancellationToken ct = default)
+    {
+        var r = await GetAsync<BlingItem<BlingProduto>>($"/produtos/{id}", ct);
         return r?.Data;
     }
 

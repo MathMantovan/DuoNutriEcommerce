@@ -233,13 +233,12 @@ function DoInventario({ produto, aoVincular }: { produto: ProdutoAdmin; aoVincul
 
 /** Saída para produto que ainda não existe no Bling: cadastra aqui e envia para lá. */
 function CadastrarNovo({ produto, aoCriar }: { produto: ProdutoAdmin; aoCriar: () => void }) {
-  const vazio = { codigo: '', rotulo: '', preco: '', precoDe: '', seguranca: '0', ean: '', peso: '', custo: '' }
+  const vazio = { codigo: '', rotulo: '', preco: '', precoDe: '', seguranca: '0', ean: '', peso: '' }
   const [n, setN] = useState(vazio)
   const criar = useMutation({
     mutationFn: () => api.post(`/admin/loja/produtos/${produto.id}/skus`, {
       codigo: n.codigo, rotulo: n.rotulo, preco: num(n.preco), precoDe: n.precoDe ? num(n.precoDe) : null, estoqueSeguranca: Number(n.seguranca) || 0,
       ordem: produto.skus.length, ean: n.ean || null, pesoGramas: n.peso ? Number(n.peso) : null, alturaCm: null, larguraCm: null, comprimentoCm: null,
-      precoCusto: n.custo ? num(n.custo) : null,
     }),
     onSuccess: () => { setN(vazio); aoCriar() },
   })
@@ -252,12 +251,11 @@ function CadastrarNovo({ produto, aoCriar }: { produto: ProdutoAdmin; aoCriar: (
       <Campo rotulo="Preço"><Entrada inputMode="decimal" value={n.preco} onChange={s('preco')} required /></Campo>
       <Campo rotulo="Preço “de” (opcional)"><Entrada inputMode="decimal" value={n.precoDe} onChange={s('precoDe')} /></Campo>
       <Campo rotulo="Estoque de segurança"><Entrada inputMode="numeric" value={n.seguranca} onChange={s('seguranca')} /></Campo>
-      <Campo rotulo="Custo (opcional)"><Entrada inputMode="decimal" value={n.custo} onChange={s('custo')} /></Campo>
       <Campo rotulo="EAN/GTIN"><Entrada value={n.ean} onChange={s('ean')} /></Campo>
       <Campo rotulo="Peso (g)"><Entrada inputMode="numeric" value={n.peso} onChange={s('peso')} /></Campo>
       <div className="col-span-2">
         {criar.isError && <ErroQuery erro={criar.error} />}
-        <Aviso tipo="alerta">Use só para produto que ainda não existe no Bling: o SKU é criado aqui e enviado para lá (se BLING_READ_ONLY=false).</Aviso>
+        <Aviso tipo="alerta">Use só para produto que ainda não existe no Bling: o SKU é criado aqui e enviado para lá (se BLING_READ_ONLY=false). O preço de custo chega depois, pelo sync.</Aviso>
         <Botao type="submit" className="mt-2" disabled={criar.isPending}>Criar SKU no Bling</Botao>
       </div>
     </form>

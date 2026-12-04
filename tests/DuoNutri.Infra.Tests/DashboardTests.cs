@@ -159,15 +159,13 @@ public abstract class DashboardTestsBase
     }
 
     [SkippableFact]
-    public async Task Editar_minimo_e_custo_persistem()
+    public async Task Editar_minimo_persiste()
     {
         var (db, _, _, est) = await PrepararAsync();
         var p = await db.Produtos.FirstAsync();
         (await est.DefinirEstoqueMinimoAsync(p.Id, 99)).Should().BeTrue();
-        (await est.DefinirCustoAsync(p.Id, 12.34m)).Should().BeTrue();
         var depois = await db.Produtos.AsNoTracking().SingleAsync(x => x.Id == p.Id);
         depois.EstoqueMinimo.Should().Be(99);
-        depois.PrecoCusto.Should().Be(12.34m);
         (await est.DefinirEstoqueMinimoAsync(-1 + 0 * p.Id + 123456, 1)).Should().BeFalse();
         await ((Func<Task>)(() => est.DefinirEstoqueMinimoAsync(p.Id, -5))).Should().ThrowAsync<ArgumentException>();
     }

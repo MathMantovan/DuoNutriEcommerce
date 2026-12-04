@@ -23,7 +23,6 @@ export default function Movimentacoes() {
   const [tipo, setTipo] = useState<(typeof TIPOS)[number]['id']>('Entrada')
   const [quantidade, setQuantidade] = useState('')
   const [custo, setCusto] = useState('')
-  const [atualizarCusto, setAtualizarCusto] = useState(true)
   const [obs, setObs] = useState('')
   const [ok, setOk] = useState<string | null>(null)
 
@@ -35,7 +34,6 @@ export default function Movimentacoes() {
       api.post<{ id: number; somenteLeitura: boolean }>('/admin/estoque/movimentacoes', {
         produtoId: produto!.id, tipo, quantidade: Number(quantidade.replace(',', '.')),
         custoUnitario: custo ? Number(custo.replace(',', '.')) : null, observacao: obs || null,
-        atualizarCusto: tipo === 'Entrada' && !!custo && atualizarCusto,
       }),
     onSuccess: (r) => {
       setOk(r.somenteLeitura ? 'Movimentação salva. Modo somente leitura: ela NÃO foi enviada ao Bling.' : 'Movimentação salva e enviada para a fila do Bling.')
@@ -75,10 +73,10 @@ export default function Movimentacoes() {
               )}
             </div>
             {tipo === 'Entrada' && custo && (
-              <label className="flex items-start gap-2 text-sm">
-                <input type="checkbox" className="mt-0.5 size-4 accent-marca-600" checked={atualizarCusto} onChange={(e) => setAtualizarCusto(e.target.checked)} />
-                <span>Atualizar o custo do produto para {moeda(Number(custo))}<br /><span className="text-suave">Também lança a compra ({moeda(Number(custo) * Number(quantidade || 0))}) como saída no Financeiro.</span></span>
-              </label>
+              <p className="text-sm text-suave">
+                A compra de {moeda(Number(custo) * Number(quantidade || 0))} entra como saída no Financeiro. O preço de
+                custo do produto não muda por aqui: ele vem do Bling.
+              </p>
             )}
             <Campo rotulo="Observação"><Entrada value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: NF 1234, fornecedor X" /></Campo>
             {criar.isError && <Aviso tipo="erro">{(criar.error as Error).message}</Aviso>}

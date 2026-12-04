@@ -62,7 +62,7 @@ public class CheckoutBase
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var cat = scope.ServiceProvider.GetRequiredService<CatalogoService>();
         var p = await cat.CriarAsync(new("Whey", null, "", "DUO", "proteina", null, null, true));
-        var (sku, prod) = await cat.CriarSkuAsync(p.Id, new("DN-1", "900 g", preco, null, seguranca, 0, null, 1000, 10, 10, 10, null));
+        var (sku, prod) = await cat.CriarSkuAsync(p.Id, new("DN-1", "900 g", preco, null, seguranca, 0, null, 1000, 10, 10, 10));
         prod.BlingId = blingId; prod.StatusBling = StatusBling.Ok;
         db.EstoqueSaldos.Add(new EstoqueSaldo { ProdutoId = prod.Id, Saldo = saldo });
         await db.SaveChangesAsync();
@@ -364,7 +364,7 @@ public class CheckoutConcorrenciaTests
             await db.Database.MigrateAsync();
             var cat = sc.ServiceProvider.GetRequiredService<CatalogoService>();
             var p = await cat.CriarAsync(new("Whey", null, "", "DUO", "proteina", null, null, true));
-            var (sku, prod) = await cat.CriarSkuAsync(p.Id, new("DN-C", "900 g", 100m, null, 0, 0, null, null, null, null, null, null));
+            var (sku, prod) = await cat.CriarSkuAsync(p.Id, new("DN-C", "900 g", 100m, null, 0, 0, null, null, null, null, null));
             db.EstoqueSaldos.Add(new EstoqueSaldo { ProdutoId = prod.Id, Saldo = 1 });
             await db.SaveChangesAsync();
             skuId = sku.Id;

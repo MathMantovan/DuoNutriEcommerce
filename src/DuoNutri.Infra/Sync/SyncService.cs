@@ -87,6 +87,7 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
 
         var porBling = (await db.Produtos.Where(p => p.BlingId != null).ToListAsync(ct))
             .ToDictionary(p => p.BlingId!.Value);
+        var semPrecos = new List<(long BlingId, Produto Prod)>();
         await foreach (var p in bling.ListarProdutosAsync(desde, ct))
         {
             if (!porBling.TryGetValue(p.Id, out var prod))
@@ -99,12 +100,35 @@ public class SyncService(AppDbContext db, IBlingClient bling, IOptions<BlingOpti
                 porBling[p.Id] = prod;
             }
             else upd++;
-            // PrecoCusto e EstoqueMinimo sao do sistema: o sync nunca sobrescreve.
+            // EstoqueMinimo e do sistema: o sync nunca sobrescreve.
+            // O custo e do Bling, como o saldo. A listagem /produtos nao traz "precos": quando faltar, o custo
+            // vem do detalhe, logo abaixo. Nunca se apaga o que esta gravado so porque o objeto nao veio.
+            if (p.Precos is not null) prod.PrecoCusto = p.Precos.Custo;
+            else semPrecos.Add((p.Id, prod));
             prod.Sku = p.Codigo ?? prod.Sku;
             prod.Nome = p.Nome ?? prod.Nome;
             prod.Ativo = !string.Equals(p.Situacao, "I", StringComparison.OrdinalIgnoreCase);
             prod.AtualizadoEm = inicio;
         }
+
+        // Uma requisicao por produto, limitada pelo rate limiter do cliente. Tranquilo em catalogo pequeno;
+        // se o catalogo crescer muito, vale um job separado e menos frequente so para custo.
+        var custos = 0;
+        foreach (var (blingId, prod) in semPrecos)
+        {
+            try
+            {
+                var detalhe = await bling.ObterProdutoAsync(blingId, ct);
+                if (detalhe?.Precos is not null) { prod.PrecoCusto = detalhe.Precos.Custo; custos++; }
+            }
+            catch (BlingException ex)
+            {
+                // Custo e secundario: falhar aqui nao pode derrubar o sync do produto.
+                log.LogWarning(ex, "Nao foi possivel ler o custo do produto {BlingId} no Bling.", blingId);
+            }
+        }
+        if (semPrecos.Count > 0) log.LogInformation("Custos lidos do detalhe: {Lidos}/{Total}", custos, semPrecos.Count);
+
         await db.SaveChangesAsync(ct);
         return await Concluir(Recursos.Produtos, ins, upd, sw, inicio, ct);
     }

@@ -43,7 +43,10 @@ public class Produto
     public long? BlingId { get; set; }
     public string Sku { get; set; } = "";
     public string Nome { get; set; } = "";
-    /// <summary>Cadastrado no sistema; o sync do Bling nunca sobrescreve.</summary>
+    /// <summary>
+    /// Espelho do custo no Bling (como <see cref="EstoqueSaldo"/> e do saldo): o sync grava, o admin nao edita.
+    /// O CMV de um pedido usa o custo gravado no item; este aqui e o valor atual, usado quando o item nao tem.
+    /// </summary>
     public decimal? PrecoCusto { get; set; }
     public int EstoqueMinimo { get; set; }
     public bool Ativo { get; set; } = true;

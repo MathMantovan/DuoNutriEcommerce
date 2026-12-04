@@ -78,6 +78,23 @@ public class BlingProduto
     [JsonPropertyName("codigo")] public string? Codigo { get; set; }
     [JsonPropertyName("nome")] public string? Nome { get; set; }
     [JsonPropertyName("situacao")] public string? Situacao { get; set; }
+    /// <summary>Ausente quando a resposta nao traz precos; nesse caso o sync nao mexe no custo gravado.</summary>
+    [JsonPropertyName("precos")] public BlingPrecos? Precos { get; set; }
+}
+
+public class BlingPrecos
+{
+    [JsonPropertyName("preco")] public decimal? Preco { get; set; }
+    [JsonPropertyName("precoCusto")] public decimal? PrecoCusto { get; set; }
+    [JsonPropertyName("precoCustoMedio")] public decimal? PrecoCustoMedio { get; set; }
+
+    /// <summary>
+    /// Custo para o CMV. Prefere o custo medio (e o que a contabilidade quer); cai para o ultimo custo quando a
+    /// conta nao preenche o medio. Zero conta como "sem custo": gravar 0 faria a margem parecer 100%.
+    /// </summary>
+    public decimal? Custo => Positivo(PrecoCustoMedio) ?? Positivo(PrecoCusto);
+
+    private static decimal? Positivo(decimal? v) => v is > 0 ? v : null;
 }
 
 public class BlingSaldo

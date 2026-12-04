@@ -1,4 +1,4 @@
-/** Linha do inventario. `saldo` vem do Bling; `estoqueMinimo` e `precoCusto` sao cadastrados aqui. */
+/** Linha do inventario. `saldo` e `precoCusto` vem do Bling; so `estoqueMinimo` e cadastrado aqui. */
 export interface EstoqueLinha {
   produtoId: number
   sku: string

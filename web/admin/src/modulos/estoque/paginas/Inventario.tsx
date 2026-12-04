@@ -39,7 +39,6 @@ export default function Estoque() {
   const lista = useQuery({ queryKey: ['estoque', apenasAbaixo], queryFn: () => api.get<EstoqueLinha[]>('/admin/estoque/saldos', { abaixoMinimo: apenasAbaixo }) })
   const invalidar = () => qc.invalidateQueries({ queryKey: ['estoque'] })
   const minimo = useMutation({ mutationFn: ({ id, v }: { id: number; v: number | null }) => api.put(`/admin/estoque/produtos/${id}/estoque-minimo`, { minimo: v ?? 0 }), onSuccess: invalidar })
-  const custo = useMutation({ mutationFn: ({ id, v }: { id: number; v: number | null }) => api.put(`/admin/estoque/produtos/${id}/custo`, { custo: v }), onSuccess: invalidar })
 
   const dados = lista.data ?? []
   const abaixo = dados.filter((d) => d.abaixoDoMinimo).length
@@ -48,7 +47,7 @@ export default function Estoque() {
   return (
     <>
       {/* Puxar saldo agora aciona o job do modulo Sistema: a maquina de sync e compartilhada. */}
-      <Titulo sub="Saldo vem do Bling (fonte única do estoque). Mínimo e custo são cadastrados aqui." acao={<Botao variante="neutro" onClick={() => api.post('/admin/sistema/sync/estoque')}>Atualizar saldos</Botao>}>
+      <Titulo sub="Saldo e custo vêm do Bling, que é a fonte dos dois. Aqui só se cadastra o estoque mínimo." acao={<Botao variante="neutro" onClick={() => api.post('/admin/sistema/sync/estoque')}>Atualizar saldos</Botao>}>
         Inventário
       </Titulo>
 
@@ -59,19 +58,19 @@ export default function Estoque() {
           Somente abaixo do mínimo
         </label>
         {abaixo > 0 && <Badge cor="vermelho">{abaixo} abaixo do mínimo</Badge>}
-        {semCusto > 0 && <Badge cor="amarelo" title="A margem destes produtos fica incompleta">{semCusto} sem custo</Badge>}
+        {semCusto > 0 && <Badge cor="amarelo" title="Sem preço de custo no Bling: a margem destes produtos fica incompleta">{semCusto} sem custo no Bling</Badge>}
       </div>
 
       {lista.isPending && <Carregando />}
       {lista.isError && <ErroQuery erro={lista.error} />}
-      {(minimo.isError || custo.isError) && <div className="mb-3"><Aviso tipo="erro">{((minimo.error ?? custo.error) as Error).message}</Aviso></div>}
+      {minimo.isError && <div className="mb-3"><Aviso tipo="erro">{(minimo.error as Error).message}</Aviso></div>}
 
       {lista.data && (
         <Card>
           <Tabela
             dados={dados}
             filtro={busca}
-            vazio="Nenhum produto encontrado. Sincronize os produtos em Configurações."
+            vazio="Nenhum produto encontrado. Sincronize os produtos em Sistema › Sincronização."
             destaque={(l) => l.abaixoDoMinimo}
             tamanhoInicial={[{ id: 'abaixoDoMinimo', desc: true }]}
             colunas={[
@@ -81,7 +80,8 @@ export default function Estoque() {
               { accessorKey: 'estoqueMinimo', header: 'Mínimo', meta: { num: true }, cell: (c) => <CelulaEditavel valor={c.getValue<number>()} formato={(v) => numero(v)} onSalvar={(v) => minimo.mutateAsync({ id: c.row.original.produtoId, v })} /> },
               { accessorKey: 'mediaDiaria30d', header: 'Média/dia (30d)', meta: { num: true }, cell: (c) => numero(c.getValue<number>()) },
               { accessorKey: 'diasCobertura', header: 'Cobertura', meta: { num: true }, sortUndefined: 'last', cell: (c) => { const v = c.getValue<number | null>(); return v == null ? <span className="text-suave">sem vendas</span> : `${numero(v)} d` } },
-              { accessorKey: 'precoCusto', header: 'Custo unit.', meta: { num: true }, cell: (c) => <CelulaEditavel valor={c.getValue<number | null>()} passo={0.01} formato={(v) => moeda(v)} vazioTexto="cadastrar" onSalvar={(v) => custo.mutateAsync({ id: c.row.original.produtoId, v })} /> },
+              // Custo e espelho do Bling: so leitura aqui.
+              { accessorKey: 'precoCusto', header: 'Custo unit.', meta: { num: true }, cell: (c) => { const v = c.getValue<number | null>(); return v == null ? <span className="text-suave" title="Preencha o preço de custo no Bling">sem custo</span> : moeda(v) } },
               { accessorKey: 'abaixoDoMinimo', header: 'Situação', cell: (c) => (c.getValue<boolean>() ? <Badge cor="vermelho">Abaixo do mínimo</Badge> : <Badge cor="verde">OK</Badge>) },
               { accessorKey: 'saldoAtualizadoEm', header: 'Atualizado', cell: (c) => <span className="text-suave">{dataHoraBR(c.getValue<string | null>())}</span> },
             ]}

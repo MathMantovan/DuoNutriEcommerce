@@ -38,7 +38,7 @@ public class CatalogoServiceTests
     private static ProdutoInput Prod(string nome = "Whey Isolado", bool pub = true) =>
         new(nome, null, "desc", "DUO", "proteina", null, null, pub);
     private static SkuInput Sku(string cod = "DN-001", decimal preco = 100m) =>
-        new(cod, "900 g", preco, null, 2, 0, null, 1100, 20, 10, 10, 40m);
+        new(cod, "900 g", preco, null, 2, 0, null, 1100, 20, 10, 10);
 
     [Fact]
     public async Task Cria_produto_com_slug_unico()
@@ -102,7 +102,7 @@ public class CatalogoJobsTests
         var db = Infra.NovoDb();
         var s = new CatalogoService(db, TimeProvider.System);
         var p = await s.CriarAsync(new("Creatina", null, "", "DUO", "creatina", null, null, true));
-        var (_, produto) = await s.CriarSkuAsync(p.Id, new("DN-002", "300 g", 89.9m, null, 0, 0, "7890000000001", 400, 10, 10, 10, null));
+        var (_, produto) = await s.CriarSkuAsync(p.Id, new("DN-002", "300 g", 89.9m, null, 0, 0, "7890000000001", 400, 10, 10, 10));
         return (db, produto.Id);
     }
     private static CatalogoJobs Job(AppDbContext db, ClienteBlingFake f, bool readOnly) =>
@@ -235,7 +235,7 @@ public class VitrineDoInventarioTests
         var cat = await s.CriarAsync(Vitrine());
 
         var erro = await FluentActions.Awaiting(() => s.CriarSkuAsync(cat.Id,
-            new SkuInput("WHEY-900", "900 g", 149.90m, null, 0, 0, null, null, null, null, null, null)))
+            new SkuInput("WHEY-900", "900 g", 149.90m, null, 0, 0, null, null, null, null, null)))
             .Should().ThrowAsync<ArgumentException>();
         erro.WithMessage("*ja existe no inventario*inventario*");
     }

@@ -8,12 +8,11 @@ using static DuoNutri.Api.Endpoints.Resultados;
 namespace DuoNutri.Api.Endpoints;
 
 public record MovimentacaoRequest(int ProdutoId, TipoMovimentacao Tipo, decimal Quantidade, decimal? CustoUnitario,
-    string? Observacao, bool AtualizarCusto, bool GerarLancamento = true);
+    string? Observacao, bool GerarLancamento = true);
 public record MinimoRequest(int Minimo);
-public record CustoRequest(decimal? Custo);
 
-// Modulo Estoque: inventario sintetizado e movimentacoes. O Bling continua sendo o unico escritor de saldo;
-// o que sai daqui sao comandos (ver CLAUDE.md, regra 1).
+// Modulo Estoque: inventario sintetizado e movimentacoes. O Bling e o unico escritor de saldo E de custo;
+// o que sai daqui sao comandos (ver CLAUDE.md, regras 1 e 10).
 public static class EstoqueEndpoints
 {
     public static void MapEstoque(this WebApplication app)
@@ -26,9 +25,6 @@ public static class EstoqueEndpoints
         g.MapPut("/produtos/{id:int}/estoque-minimo", (int id, MinimoRequest r, EstoqueService s, CancellationToken ct) =>
             Seguro(async () => await s.DefinirEstoqueMinimoAsync(id, r.Minimo, ct) ? Results.NoContent() : Results.NotFound()));
 
-        g.MapPut("/produtos/{id:int}/custo", (int id, CustoRequest r, EstoqueService s, CancellationToken ct) =>
-            Seguro(async () => await s.DefinirCustoAsync(id, r.Custo, ct) ? Results.NoContent() : Results.NotFound()));
-
         g.MapGet("/movimentacoes", async (int? pagina, int? tamanho, MovimentacaoService s, CancellationToken ct) =>
             Results.Ok(await s.ListarAsync(pagina ?? 1, tamanho ?? 50, ct)));
 
@@ -38,7 +34,7 @@ public static class EstoqueEndpoints
             Seguro(async () =>
             {
                 var m = await s.CriarAsync(new NovaMovimentacao(r.ProdutoId, r.Tipo, r.Quantidade, r.CustoUnitario,
-                    r.Observacao, r.AtualizarCusto, r.GerarLancamento), ctx.User.Usuario(), ct);
+                    r.Observacao, r.GerarLancamento), ctx.User.Usuario(), ct);
                 // Somente leitura: salva, mas nao enfileira o envio ao Bling.
                 if (!s.ReadOnly) jobs.Enqueue<SyncJobs>(j => j.EnviarMovimentacao(m.Id, default));
                 return Results.Created($"/admin/estoque/movimentacoes/{m.Id}", new { m.Id, status = m.BlingSyncStatus, somenteLeitura = s.ReadOnly });

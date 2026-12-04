@@ -65,14 +65,4 @@ public class EstoqueService(AppDbContext db, TimeProvider clock)
         await db.SaveChangesAsync(ct);
         return true;
     }
-
-    public async Task<bool> DefinirCustoAsync(int produtoId, decimal? custo, CancellationToken ct = default)
-    {
-        if (custo is < 0) throw new ArgumentException("Custo nao pode ser negativo.");
-        var p = await db.Produtos.FindAsync([produtoId], ct);
-        if (p is null) return false;
-        p.PrecoCusto = custo;
-        await db.SaveChangesAsync(ct);
-        return true;
-    }
 }

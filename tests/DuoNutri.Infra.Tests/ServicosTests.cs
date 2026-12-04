@@ -26,6 +26,11 @@ public class ClienteBlingFake : IBlingClient
     public Task<BlingPedidoDetalhe?> ObterPedidoAsync(long id, CancellationToken ct = default)
     { DetalhesConsultados++; return Task.FromResult(Pedidos.FirstOrDefault(p => p.Id == id)); }
     public IAsyncEnumerable<BlingProduto> ListarProdutosAsync(DateTime? a, CancellationToken ct = default) => De(Produtos);
+    /// <summary>Separado de <see cref="Produtos"/> de proposito: no Bling real a listagem nao traz "precos".</summary>
+    public List<BlingProduto> ProdutosDetalhe { get; } = new();
+    public int ProdutosDetalheConsultados { get; private set; }
+    public Task<BlingProduto?> ObterProdutoAsync(long id, CancellationToken ct = default)
+    { ProdutosDetalheConsultados++; return Task.FromResult(ProdutosDetalhe.FirstOrDefault(p => p.Id == id)); }
     public IAsyncEnumerable<BlingSaldo> ListarSaldosAsync(IEnumerable<long> ids, CancellationToken ct = default) => De(Saldos.Where(s => ids.Contains(s.Produto!.Id!.Value)));
     public IAsyncEnumerable<BlingCanal> ListarCanaisAsync(CancellationToken ct = default) => De(Canais);
     public List<BlingProdutoNovo> ProdutosCriados { get; } = [];
@@ -63,8 +68,12 @@ public class SyncServiceTests
         return (db, sync, fake);
     }
 
+    /// <summary>
+    /// Sem "precos" na resposta, o custo gravado fica como esta. Isso evita que uma listagem que nao traga
+    /// precos zere o custo de todos os produtos de uma vez.
+    /// </summary>
     [Fact]
-    public async Task Sync_de_produtos_e_idempotente_e_preserva_o_custo_cadastrado_no_sistema()
+    public async Task Sync_de_produtos_e_idempotente_e_nao_apaga_custo_quando_bling_nao_manda_precos()
     {
         var (db, sync, bling) = Criar();
         bling.Produtos.Add(new BlingProduto { Id = 1, Codigo = "WHEY", Nome = "Whey 900g" });
@@ -85,6 +94,121 @@ public class SyncServiceTests
         depois.Nome.Should().Be("Whey 900g Chocolate");
         depois.PrecoCusto.Should().Be(55m);
         depois.EstoqueMinimo.Should().Be(7);
+    }
+
+    [Fact]
+    public async Task Sync_traz_o_custo_do_bling_preferindo_o_custo_medio()
+    {
+        var (db, sync, bling) = Criar();
+        bling.Produtos.Add(new BlingProduto
+        {
+            Id = 1, Codigo = "WHEY", Nome = "Whey",
+            Precos = new BlingPrecos { Preco = 149.90m, PrecoCusto = 80m, PrecoCustoMedio = 78.40m },
+        });
+
+        await sync.SyncProdutosAsync();
+
+        (await db.Produtos.SingleAsync()).PrecoCusto.Should().Be(78.40m);
+    }
+
+    [Fact]
+    public async Task Sync_cai_para_o_preco_de_custo_quando_nao_ha_custo_medio()
+    {
+        var (db, sync, bling) = Criar();
+        bling.Produtos.Add(new BlingProduto
+        {
+            Id = 1, Codigo = "WHEY", Nome = "Whey",
+            Precos = new BlingPrecos { PrecoCusto = 80m, PrecoCustoMedio = null },
+        });
+
+        await sync.SyncProdutosAsync();
+
+        (await db.Produtos.SingleAsync()).PrecoCusto.Should().Be(80m);
+    }
+
+    /// <summary>Custo zero no Bling e "nao preenchido": gravar 0 faria a margem parecer 100%.</summary>
+    [Fact]
+    public async Task Sync_trata_custo_zero_como_sem_custo()
+    {
+        var (db, sync, bling) = Criar();
+        bling.Produtos.Add(new BlingProduto
+        {
+            Id = 1, Codigo = "WHEY", Nome = "Whey",
+            Precos = new BlingPrecos { PrecoCusto = 0m, PrecoCustoMedio = 0m },
+        });
+
+        await sync.SyncProdutosAsync();
+
+        (await db.Produtos.SingleAsync()).PrecoCusto.Should().BeNull();
+    }
+
+    /// <summary>
+    /// Caso real: GET /produtos nao devolve "precos". O custo entao vem de GET /produtos/{id}.
+    /// </summary>
+    [Fact]
+    public async Task Sync_busca_o_custo_no_detalhe_quando_a_listagem_nao_traz_precos()
+    {
+        var (db, sync, bling) = Criar();
+        bling.Produtos.Add(new BlingProduto { Id = 7, Codigo = "WHEY", Nome = "Whey" });
+        bling.ProdutosDetalhe.Add(new BlingProduto
+        {
+            Id = 7, Codigo = "WHEY", Nome = "Whey",
+            Precos = new BlingPrecos { PrecoCusto = 80m, PrecoCustoMedio = 78.40m },
+        });
+
+        await sync.SyncProdutosAsync();
+
+        (await db.Produtos.SingleAsync()).PrecoCusto.Should().Be(78.40m);
+        bling.ProdutosDetalheConsultados.Should().Be(1);
+    }
+
+    /// <summary>Se a listagem ja trouxe precos, nao se gasta uma requisicao por produto.</summary>
+    [Fact]
+    public async Task Sync_nao_consulta_o_detalhe_quando_a_listagem_traz_precos()
+    {
+        var (_, sync, bling) = Criar();
+        bling.Produtos.Add(new BlingProduto
+        {
+            Id = 7, Codigo = "WHEY", Nome = "Whey",
+            Precos = new BlingPrecos { PrecoCustoMedio = 78.40m },
+        });
+
+        await sync.SyncProdutosAsync();
+
+        bling.ProdutosDetalheConsultados.Should().Be(0);
+    }
+
+    /// <summary>Falha ao ler o custo de um produto nao pode derrubar o sync dos outros.</summary>
+    [Fact]
+    public async Task Detalhe_sem_resposta_nao_quebra_o_sync()
+    {
+        var (db, sync, bling) = Criar();
+        bling.Produtos.Add(new BlingProduto { Id = 7, Codigo = "WHEY", Nome = "Whey" });
+        bling.Produtos.Add(new BlingProduto { Id = 8, Codigo = "CREA", Nome = "Creatina" });
+        bling.ProdutosDetalhe.Add(new BlingProduto { Id = 8, Precos = new BlingPrecos { PrecoCusto = 61.90m } });
+
+        var r = await sync.SyncProdutosAsync();
+
+        r.Inseridos.Should().Be(2);
+        (await db.Produtos.SingleAsync(p => p.Sku == "WHEY")).PrecoCusto.Should().BeNull();
+        (await db.Produtos.SingleAsync(p => p.Sku == "CREA")).PrecoCusto.Should().Be(61.90m);
+    }
+
+    /// <summary>O Bling e dono do custo: quando ele manda precos, o valor que estava aqui da lugar.</summary>
+    [Fact]
+    public async Task Sync_sobrescreve_o_custo_local_quando_o_bling_manda_precos()
+    {
+        var (db, sync, bling) = Criar();
+        bling.Produtos.Add(new BlingProduto { Id = 1, Codigo = "WHEY", Nome = "Whey" });
+        await sync.SyncProdutosAsync();
+        var p = await db.Produtos.SingleAsync();
+        p.PrecoCusto = 55m;
+        await db.SaveChangesAsync();
+
+        bling.Produtos[0].Precos = new BlingPrecos { PrecoCustoMedio = 78.40m };
+        await sync.SyncProdutosAsync();
+
+        (await db.Produtos.SingleAsync()).PrecoCusto.Should().Be(78.40m);
     }
 
     [Fact]
@@ -315,12 +439,14 @@ public class MovimentacaoServiceTests
     }
 
     [Fact]
-    public async Task Entrada_com_custo_atualiza_custo_do_produto_e_gera_saida_no_caixa()
+    public async Task Entrada_com_custo_gera_saida_no_caixa_sem_mexer_no_custo_do_produto()
     {
         var (db, svc, _, p) = Criar(readOnly: true);
-        await svc.CriarAsync(new NovaMovimentacao(p.Id, TipoMovimentacao.Entrada, 20, 12.5m, "NF 1", AtualizarCusto: true), "admin");
+        var custoAntes = (await db.Produtos.SingleAsync()).PrecoCusto;
+        await svc.CriarAsync(new NovaMovimentacao(p.Id, TipoMovimentacao.Entrada, 20, 12.5m, "NF 1"), "admin");
 
-        (await db.Produtos.SingleAsync()).PrecoCusto.Should().Be(12.5m);
+        // O custo do cadastro e espelho do Bling: movimentacao nao escreve nele.
+        (await db.Produtos.SingleAsync()).PrecoCusto.Should().Be(custoAntes);
         var l = await db.Lancamentos.Include(x => x.Categoria).SingleAsync();
         l.Tipo.Should().Be(TipoLancamento.Saida);
         l.Valor.Should().Be(250m);
