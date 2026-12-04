@@ -34,18 +34,18 @@ public class MargemService(AppDbContext db)
                 }).ToList(),
             }).ToListAsync(ct);
 
-        var embalagens = await db.EmbalagemCustos.AsNoTracking()
-            .Where(e => e.Data >= per.De && e.Data <= per.Ate).ToListAsync(ct);
+        // Custo do que foi usado no dia, nao do que foi comprado: a compra ja entrou no caixa.
+        var embalagemPorDia = await EmbalagemService.CustoPorDiaAsync(db, per, ct);
 
         var lista = new List<PedidoMargem>(pedidos.Count);
         foreach (var p in pedidos)
         {
             var dia = Fuso.DiaDe(p.Data);
             var embalagem = 0m;
-            foreach (var e in embalagens.Where(e => e.Data == dia && (e.CanalId == null || e.CanalId == p.CanalId)))
+            if (embalagemPorDia.TryGetValue(dia, out var custoDia))
             {
-                var n = pedidos.Count(o => Fuso.DiaDe(o.Data) == dia && (e.CanalId == null || o.CanalId == e.CanalId));
-                if (n > 0) embalagem += e.Valor / n;
+                var n = pedidos.Count(o => Fuso.DiaDe(o.Data) == dia);
+                if (n > 0) embalagem = custoDia / n;
             }
 
             var f = p.Fin;

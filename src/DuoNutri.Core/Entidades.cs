@@ -163,13 +163,65 @@ public class CanalTaxas
     public decimal ImpostoPct { get; set; }
 }
 
-public class EmbalagemCusto
+// ---------- Embalagem ----------
+// A compra entra no caixa como lancamento ("Embalagens e Papelaria") e vira estoque; so o que e USADO no dia
+// vira custo dos pedidos daquele dia. Comprar R$ 800 nao joga R$ 800 na margem de um dia so.
+
+/// <summary>Tipo de embalagem no inventario (Caixa G, Sacola PP...). Saldo e valor unitario medio.</summary>
+public class EmbalagemItem
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = "";
+    /// <summary>Saldo em unidades. Sobe com a compra, desce com o uso.</summary>
+    public int Quantidade { get; set; }
+    /// <summary>Custo medio ponderado: compras a precos diferentes nao apagam o custo do que ja estava.</summary>
+    public decimal ValorUnitario { get; set; }
+    public bool Ativo { get; set; } = true;
+    public DateTimeOffset CriadoEm { get; set; }
+}
+
+/// <summary>Um lancamento de compra repartido nos tipos de embalagem que ele pagou.</summary>
+public class EmbalagemCompra
+{
+    public int Id { get; set; }
+    public int LancamentoId { get; set; }
+    public Lancamento? Lancamento { get; set; }
+    public DateOnly Data { get; set; }
+    public DateTimeOffset CriadoEm { get; set; }
+    public string CriadoPor { get; set; } = "";
+    public List<EmbalagemCompraItem> Itens { get; set; } = [];
+}
+
+public class EmbalagemCompraItem
+{
+    public int Id { get; set; }
+    public int CompraId { get; set; }
+    public int ItemId { get; set; }
+    public EmbalagemItem? Item { get; set; }
+    public int Quantidade { get; set; }
+    public decimal ValorUnitario { get; set; }
+}
+
+/// <summary>Uso de embalagem num dia. E daqui que sai o custo de embalagem da margem e do DRE.</summary>
+public class EmbalagemUso
 {
     public int Id { get; set; }
     public DateOnly Data { get; set; }
-    public int? CanalId { get; set; }
-    public decimal Valor { get; set; }
+    public DateTimeOffset CriadoEm { get; set; }
+    public string CriadoPor { get; set; } = "";
     public string? Observacao { get; set; }
+    public List<EmbalagemUsoItem> Itens { get; set; } = [];
+}
+
+public class EmbalagemUsoItem
+{
+    public int Id { get; set; }
+    public int UsoId { get; set; }
+    public int ItemId { get; set; }
+    public EmbalagemItem? Item { get; set; }
+    public int Quantidade { get; set; }
+    /// <summary>Custo no momento do uso. Gravado aqui para compra nova nao mudar o custo de um dia fechado.</summary>
+    public decimal ValorUnitario { get; set; }
 }
 
 public class Categoria

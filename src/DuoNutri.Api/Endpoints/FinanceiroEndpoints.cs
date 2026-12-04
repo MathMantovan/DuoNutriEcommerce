@@ -7,7 +7,6 @@ using static DuoNutri.Api.Endpoints.Resultados;
 
 namespace DuoNutri.Api.Endpoints;
 
-public record EmbalagemRequest(DateOnly Data, int? CanalId, decimal Valor, string? Observacao);
 public record LancamentoRequest(DateOnly Data, int CategoriaId, string Descricao, string? Contraparte, decimal Valor,
     StatusLancamento Status, string? Observacao);
 
@@ -72,31 +71,30 @@ public static class FinanceiroEndpoints
         g.MapPost("/recalcular-estimados", async (FinanceiroService s, CancellationToken ct) =>
             Results.Ok(new { atualizados = await s.RecalcularEstimadosAsync(ct) }));
 
-        // --- Custos que nao vem de pedido ---
-        g.MapGet("/embalagem", async (DateOnly? de, DateOnly? ate, AppDbContext db, TimeProvider clock, CancellationToken ct) =>
-        {
-            var p = Periodo.Normalizar(de, ate, clock);
-            return Results.Ok(await db.EmbalagemCustos.AsNoTracking().Where(e => e.Data >= p.De && e.Data <= p.Ate)
-                .OrderByDescending(e => e.Data).ToListAsync(ct));
-        });
+        // --- Embalagem: estoque proprio. A compra entra pelo caixa; so o uso vira custo do dia. ---
+        g.MapGet("/embalagem/estoque", async (EmbalagemService s, CancellationToken ct) =>
+            Results.Ok(await s.EstoqueAsync(ct)));
 
-        g.MapPost("/embalagem", async (EmbalagemRequest r, AppDbContext db, CancellationToken ct) =>
-        {
-            if (r.Valor <= 0) return Results.BadRequest(new { erro = "Valor deve ser maior que zero." });
-            var e = new EmbalagemCusto { Data = r.Data, CanalId = r.CanalId, Valor = r.Valor, Observacao = r.Observacao };
-            db.EmbalagemCustos.Add(e);
-            await db.SaveChangesAsync(ct);
-            return Results.Created($"/admin/financeiro/embalagem/{e.Id}", e);
-        });
+        g.MapGet("/embalagem/lancamentos", async (EmbalagemService s, CancellationToken ct) =>
+            Results.Ok(await s.LancamentosDisponiveisAsync(ct)));
 
-        g.MapDelete("/embalagem/{id:int}", async (int id, AppDbContext db, CancellationToken ct) =>
+        g.MapPost("/embalagem/compras", (NovaCompra n, EmbalagemService s, HttpContext ctx, CancellationToken ct) => Seguro(async () =>
         {
-            var e = await db.EmbalagemCustos.FindAsync([id], ct);
-            if (e is null) return Results.NotFound();
-            db.EmbalagemCustos.Remove(e);
-            await db.SaveChangesAsync(ct);
-            return Results.NoContent();
-        });
+            var c = await s.RegistrarCompraAsync(n, ctx.User.Usuario(), ct);
+            return Results.Created($"/admin/financeiro/embalagem/compras/{c.Id}", new { c.Id });
+        }));
+
+        g.MapGet("/embalagem/usos", async (DateOnly? de, DateOnly? ate, EmbalagemService s, CancellationToken ct) =>
+            Results.Ok(await s.UsosAsync(de, ate, ct)));
+
+        g.MapPost("/embalagem/usos", (NovoUso n, EmbalagemService s, HttpContext ctx, CancellationToken ct) => Seguro(async () =>
+        {
+            var u = await s.RegistrarUsoAsync(n, ctx.User.Usuario(), ct);
+            return Results.Created($"/admin/financeiro/embalagem/usos/{u.Id}", new { u.Id });
+        }));
+
+        g.MapDelete("/embalagem/usos/{id:int}", (int id, EmbalagemService s, CancellationToken ct) =>
+            Seguro(async () => await s.ExcluirUsoAsync(id, ct) ? Results.NoContent() : Results.NotFound()));
 
         // --- Relatorios do marketplace (trazem a taxa real de cada pedido) ---
         g.MapGet("/importacoes", async (ImportacaoService s, CancellationToken ct) => Results.Ok(await s.ListarAsync(ct)));

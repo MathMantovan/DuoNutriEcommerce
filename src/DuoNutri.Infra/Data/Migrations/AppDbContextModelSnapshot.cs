@@ -202,7 +202,7 @@ namespace DuoNutri.Infra.Data.Migrations
                     b.ToTable("categorias", (string)null);
                 });
 
-            modelBuilder.Entity("DuoNutri.Core.EmbalagemCusto", b =>
+            modelBuilder.Entity("DuoNutri.Core.EmbalagemCompra", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -210,8 +210,103 @@ namespace DuoNutri.Infra.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int?>("CanalId")
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CriadoPor")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("date");
+
+                    b.Property<int>("LancamentoId")
                         .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LancamentoId")
+                        .IsUnique();
+
+                    b.ToTable("embalagem_compras", (string)null);
+                });
+
+            modelBuilder.Entity("DuoNutri.Core.EmbalagemCompraItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompraId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("ValorUnitario")
+                        .HasColumnType("numeric(12,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompraId");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("embalagem_compra_itens", (string)null);
+                });
+
+            modelBuilder.Entity("DuoNutri.Core.EmbalagemItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("ValorUnitario")
+                        .HasColumnType("numeric(12,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nome")
+                        .IsUnique();
+
+                    b.ToTable("embalagem_itens", (string)null);
+                });
+
+            modelBuilder.Entity("DuoNutri.Core.EmbalagemUso", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CriadoPor")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<DateOnly>("Data")
                         .HasColumnType("date");
@@ -219,14 +314,40 @@ namespace DuoNutri.Infra.Data.Migrations
                     b.Property<string>("Observacao")
                         .HasColumnType("text");
 
-                    b.Property<decimal>("Valor")
-                        .HasColumnType("numeric(12,2)");
-
                     b.HasKey("Id");
 
                     b.HasIndex("Data");
 
-                    b.ToTable("embalagem_custos", (string)null);
+                    b.ToTable("embalagem_usos", (string)null);
+                });
+
+            modelBuilder.Entity("DuoNutri.Core.EmbalagemUsoItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UsoId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("ValorUnitario")
+                        .HasColumnType("numeric(12,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("UsoId");
+
+                    b.ToTable("embalagem_uso_itens", (string)null);
                 });
 
             modelBuilder.Entity("DuoNutri.Core.EstoqueSaldo", b =>
@@ -925,6 +1046,51 @@ namespace DuoNutri.Infra.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("DuoNutri.Core.EmbalagemCompra", b =>
+                {
+                    b.HasOne("DuoNutri.Core.Lancamento", "Lancamento")
+                        .WithMany()
+                        .HasForeignKey("LancamentoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Lancamento");
+                });
+
+            modelBuilder.Entity("DuoNutri.Core.EmbalagemCompraItem", b =>
+                {
+                    b.HasOne("DuoNutri.Core.EmbalagemCompra", null)
+                        .WithMany("Itens")
+                        .HasForeignKey("CompraId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DuoNutri.Core.EmbalagemItem", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+                });
+
+            modelBuilder.Entity("DuoNutri.Core.EmbalagemUsoItem", b =>
+                {
+                    b.HasOne("DuoNutri.Core.EmbalagemItem", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DuoNutri.Core.EmbalagemUso", null)
+                        .WithMany("Itens")
+                        .HasForeignKey("UsoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+                });
+
             modelBuilder.Entity("DuoNutri.Core.EstoqueSaldo", b =>
                 {
                     b.HasOne("DuoNutri.Core.Produto", null)
@@ -1045,6 +1211,16 @@ namespace DuoNutri.Infra.Data.Migrations
                     b.Navigation("Imagens");
 
                     b.Navigation("Skus");
+                });
+
+            modelBuilder.Entity("DuoNutri.Core.EmbalagemCompra", b =>
+                {
+                    b.Navigation("Itens");
+                });
+
+            modelBuilder.Entity("DuoNutri.Core.EmbalagemUso", b =>
+                {
+                    b.Navigation("Itens");
                 });
 
             modelBuilder.Entity("DuoNutri.Core.Pedido", b =>

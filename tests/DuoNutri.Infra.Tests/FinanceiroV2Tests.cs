@@ -117,14 +117,23 @@ public class FinanceiroV2Tests
             TotalProdutos = 220m, TotalDesconto = 20m, TotalFrete = 10m, Total = 210m,
             Itens = [new PedidoItem { ProdutoId = prod.Id, Quantidade = 2, ValorUnitario = 110m, CustoUnitario = 40m }],
             Financeiro = new PedidoFinanceiro { Comissao = 20m, TarifaEnvio = 5m, Impostos = 8m, Reembolso = 0m, Origem = OrigemFinanceiro.Relatorio } });
-        db.EmbalagemCustos.Add(new EmbalagemCusto { Data = new DateOnly(2026, 11, 24), Valor = 3m });
+        // Embalagem entra pelo USO, nao pela compra: 1 caixa de R$ 3 consumida no dia.
+        var caixa = new EmbalagemItem { Nome = "Caixa G", Quantidade = 10, ValorUnitario = 3m };
+        db.EmbalagemItens.Add(caixa);
+        await db.SaveChangesAsync();
+        db.EmbalagemUsos.Add(new EmbalagemUso
+        {
+            Data = new DateOnly(2026, 11, 24),
+            Itens = [new EmbalagemUsoItem { ItemId = caixa.Id, Quantidade = 1, ValorUnitario = 3m }],
+        });
         await db.SaveChangesAsync();
         await fin.SincronizarLancamentosDePedidosAsync();      // cria receita + "Taxas" automaticas (Origem=Pedido)
         var cats = await db.Categorias.ToListAsync();
         db.Lancamentos.AddRange(
             new Lancamento { Data = new DateOnly(2026, 11, 24), CategoriaId = cats.First(c => c.Nome == "Compra de Mercadorias / Estoque").Id, Tipo = TipoLancamento.Saida, Descricao = "compra", Valor = 500m, Status = StatusLancamento.Pago, Origem = OrigemLancamento.Manual },
             new Lancamento { Data = new DateOnly(2026, 11, 24), CategoriaId = cats.First(c => c.Nome == "Marketing e Tráfego").Id, Tipo = TipoLancamento.Saida, Descricao = "ads", Valor = 30m, Status = StatusLancamento.Pago, Origem = OrigemLancamento.Manual },
-            new Lancamento { Data = new DateOnly(2026, 11, 24), CategoriaId = cats.First(c => c.Nome == "Marketing e Tráfego").Id, Tipo = TipoLancamento.Saida, Descricao = "pendente", Valor = 999m, Status = StatusLancamento.Pendente, Origem = OrigemLancamento.Manual });
+            new Lancamento { Data = new DateOnly(2026, 11, 24), CategoriaId = cats.First(c => c.Nome == "Marketing e Tráfego").Id, Tipo = TipoLancamento.Saida, Descricao = "pendente", Valor = 999m, Status = StatusLancamento.Pendente, Origem = OrigemLancamento.Manual },
+            new Lancamento { Data = new DateOnly(2026, 11, 24), CategoriaId = cats.First(c => c.Nome == "Embalagens e Papelaria").Id, Tipo = TipoLancamento.Saida, Descricao = "compra de embalagem", Valor = 800m, Status = StatusLancamento.Pago, Origem = OrigemLancamento.Manual });
         await db.SaveChangesAsync();
 
         var r = await dre.GerarAsync(new Periodo(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)));
@@ -134,7 +143,9 @@ public class FinanceiroV2Tests
         r.Cmv.Should().Be(80m);                    // 2 x 40, NAO 500 da compra de estoque
         r.LucroBruto.Should().Be(130m);
         r.TaxasEComissoes.Should().Be(20m); r.FreteLogistica.Should().Be(5m); r.Impostos.Should().Be(8m); r.Embalagem.Should().Be(3m);
-        r.DespesasOperacionais.Should().Be(30m);   // so o "ads" pago; sem taxas automaticas, sem compra, sem pendente
+        // So o "ads" pago. Fora: taxas automaticas, compra de mercadoria (vira CMV), pendente, e a compra de
+        // embalagem de R$ 800 - esta ja aparece como consumo na linha Embalagem e contaria duas vezes aqui.
+        r.DespesasOperacionais.Should().Be(30m);
         r.ResultadoOperacional.Should().Be(130m - 20m - 5m - 8m - 3m - 30m);
         r.CmvIncompleto.Should().BeFalse();
     }

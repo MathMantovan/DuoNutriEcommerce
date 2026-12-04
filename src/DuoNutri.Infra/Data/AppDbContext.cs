@@ -16,7 +16,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<SyncEstado> SyncEstados => Set<SyncEstado>();
     public DbSet<PedidoFinanceiro> PedidoFinanceiros => Set<PedidoFinanceiro>();
     public DbSet<CanalTaxas> CanalTaxas => Set<CanalTaxas>();
-    public DbSet<EmbalagemCusto> EmbalagemCustos => Set<EmbalagemCusto>();
+    public DbSet<EmbalagemItem> EmbalagemItens => Set<EmbalagemItem>();
+    public DbSet<EmbalagemCompra> EmbalagemCompras => Set<EmbalagemCompra>();
+    public DbSet<EmbalagemCompraItem> EmbalagemCompraItens => Set<EmbalagemCompraItem>();
+    public DbSet<EmbalagemUso> EmbalagemUsos => Set<EmbalagemUso>();
+    public DbSet<EmbalagemUsoItem> EmbalagemUsoItens => Set<EmbalagemUsoItem>();
     public DbSet<Categoria> Categorias => Set<Categoria>();
     public DbSet<Lancamento> Lancamentos => Set<Lancamento>();
     public DbSet<Importacao> Importacoes => Set<Importacao>();
@@ -159,10 +163,35 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne<Canal>().WithOne().HasForeignKey<CanalTaxas>(x => x.CanalId);
         });
 
-        m.Entity<EmbalagemCusto>(e =>
+        m.Entity<EmbalagemItem>(e =>
         {
-            e.ToTable("embalagem_custos");
+            e.ToTable("embalagem_itens");
+            e.HasIndex(x => x.Nome).IsUnique();
+            e.Property(x => x.Nome).HasMaxLength(60);
+        });
+        m.Entity<EmbalagemCompra>(e =>
+        {
+            e.ToTable("embalagem_compras");
+            // Um lancamento do caixa e repartido uma vez so: evita contar a mesma compra duas vezes no estoque.
+            e.HasIndex(x => x.LancamentoId).IsUnique();
+            e.HasOne(x => x.Lancamento).WithMany().HasForeignKey(x => x.LancamentoId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.Itens).WithOne().HasForeignKey(x => x.CompraId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<EmbalagemCompraItem>(e =>
+        {
+            e.ToTable("embalagem_compra_itens");
+            e.HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict);
+        });
+        m.Entity<EmbalagemUso>(e =>
+        {
+            e.ToTable("embalagem_usos");
             e.HasIndex(x => x.Data);
+            e.HasMany(x => x.Itens).WithOne().HasForeignKey(x => x.UsoId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<EmbalagemUsoItem>(e =>
+        {
+            e.ToTable("embalagem_uso_itens");
+            e.HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict);
         });
 
         m.Entity<Categoria>(e =>

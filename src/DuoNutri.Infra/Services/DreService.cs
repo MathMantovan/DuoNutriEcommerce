@@ -35,12 +35,15 @@ public class DreService(AppDbContext db)
         var taxas = pedidos.Sum(p => (p.Fin?.Comissao ?? 0m) + (p.Fin?.TaxaParcelamento ?? 0m) + (p.Fin?.Afiliados ?? 0m));
         var logistica = pedidos.Sum(p => (p.Fin?.TarifaEnvio ?? 0m) + (p.Fin?.CustoEnvio ?? 0m));
         var impostos = pedidos.Sum(p => p.Fin?.Impostos ?? 0m);
-        var embalagem = await db.EmbalagemCustos.AsNoTracking().Where(e => e.Data >= per.De && e.Data <= per.Ate).SumAsync(e => (decimal?)e.Valor, ct) ?? 0m;
+        // Embalagem entra pelo consumo do periodo, nao pela compra (que ja esta no caixa).
+        var embalagem = (await EmbalagemService.CustoPorDiaAsync(db, per, ct)).Values.Sum();
 
-        // Despesas operacionais = saidas pagas, exceto compra de estoque (vira CMV) e taxas automaticas de pedido (ja acima).
+        // Despesas operacionais = saidas pagas, exceto o que ja aparece em outra linha: compra de estoque (vira
+        // CMV), compra de embalagem (vira a linha Embalagem pelo uso) e taxas automaticas de pedido (acima).
         var despesas = await db.Lancamentos.AsNoTracking()
             .Where(l => l.Tipo == TipoLancamento.Saida && l.Status == StatusLancamento.Pago && l.Data >= per.De && l.Data <= per.Ate
-                        && l.Categoria!.Nome != "Compra de Mercadorias / Estoque" && l.Origem != OrigemLancamento.Pedido)
+                        && l.Categoria!.Nome != "Compra de Mercadorias / Estoque"
+                        && l.Categoria!.Nome != EmbalagemService.CategoriaCompra && l.Origem != OrigemLancamento.Pedido)
             .GroupBy(l => l.Categoria!.Nome).Select(g => new DreLinha(g.Key, g.Sum(x => x.Valor), null)).ToListAsync(ct);
         var opex = despesas.Sum(d => d.Valor);
 
@@ -51,6 +54,7 @@ public class DreService(AppDbContext db)
         {
             "Regime de competencia: considera a data do pedido, nao a do repasse do marketplace.",
             "CMV usa o custo gravado em cada item na venda; compras de estoque nao entram nas despesas para nao duplicar.",
+            "Embalagem e o custo do que foi usado no periodo; a compra fica no caixa e fora das despesas operacionais.",
         };
         if (incompleto) notas.Add("Ha itens sem custo cadastrado: o CMV esta subestimado e o resultado, otimista.");
         if (pedidos.Any(p => p.Fin is null || p.Fin.Origem == OrigemFinanceiro.Estimado)) notas.Add("Parte das taxas e estimada (percentuais por canal), nao real.");

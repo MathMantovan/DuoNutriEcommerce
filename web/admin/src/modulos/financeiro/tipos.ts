@@ -77,11 +77,42 @@ export interface ImportacaoLista {
   criadoEm: string
   criadoPor: string
 }
-/** Custo de embalagem do dia, rateado entre os pedidos do dia na margem. */
-export interface Embalagem {
+// --- Embalagem ---
+// A compra entra pelo caixa e vira estoque; so o que e usado no dia vira custo dos pedidos daquele dia.
+
+/** Linha do estoque de embalagem. */
+export interface EmbalagemItemLinha {
+  id: number
+  nome: string
+  quantidade: number
+  valorUnitario: number
+  valorTotal: number
+}
+export interface EmbalagemEstoque {
+  itens: EmbalagemItemLinha[]
+  valorTotal: number
+}
+
+/** Saida de embalagem no caixa ainda nao repartida em itens. */
+export interface LancamentoDisponivel {
   id: number
   data: string
-  canalId: number | null
+  descricao: string
   valor: number
+}
+
+export interface UsoItemLinha {
+  itemId: number
+  nome: string
+  quantidade: number
+  valorUnitario: number
+  total: number
+}
+export interface UsoLinha {
+  id: number
+  data: string
+  total: number
+  criadoPor: string
   observacao: string | null
+  itens: UsoItemLinha[]
 }

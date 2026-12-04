@@ -172,7 +172,6 @@ public class DbSeeder(AppDbContext db, FinanceiroService financeiro, TimeProvide
             L("Pró-labore / Retiradas", "Retirada mensal", 2500m);
         }
         for (var d = 0; d < 30; d++)
-            db.EmbalagemCustos.Add(new EmbalagemCusto { Data = hoje.AddDays(-d), Valor = 18m + rnd.Next(0, 12), Observacao = "Caixas e fitas" });
         await db.SaveChangesAsync(ct);
 
         await financeiro.SincronizarLancamentosDePedidosAsync(null, ct);
