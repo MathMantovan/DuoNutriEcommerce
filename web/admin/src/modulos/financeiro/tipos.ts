@@ -54,6 +54,8 @@ export interface Lancamento {
   observacao: string | null
   origem: string
   pedidoId: number | null
+  /** Já virou estoque de embalagem: não se altera nem se exclui. */
+  emEmbalagem: boolean
 }
 export interface PreviaImportacao {
   canal: string
@@ -131,4 +133,15 @@ export interface PedidoMargemLinha {
   margemPct: number | null
   incompleta: boolean
   origem: string
+  /** Nome de cada item do pedido; aparece no lugar do id na coluna Pedido. */
+  itens: string[]
+}
+
+/** Pedido de um dia, mostrado no modal de uso de embalagem. */
+export interface PedidoDoDia {
+  id: number
+  numero: string | null
+  canal: string
+  cliente: string | null
+  itens: { nome: string; quantidade: number }[]
 }

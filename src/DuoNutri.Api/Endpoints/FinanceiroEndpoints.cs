@@ -88,6 +88,9 @@ public static class FinanceiroEndpoints
             return Results.Created($"/admin/financeiro/embalagem/compras/{c.Id}", new { c.Id });
         }));
 
+        g.MapGet("/embalagem/pedidos", async (DateOnly data, EmbalagemService s, CancellationToken ct) =>
+            Results.Ok(await s.PedidosDoDiaAsync(data, ct)));
+
         g.MapGet("/embalagem/usos", async (DateOnly? de, DateOnly? ate, EmbalagemService s, CancellationToken ct) =>
             Results.Ok(await s.UsosAsync(de, ate, ct)));
 

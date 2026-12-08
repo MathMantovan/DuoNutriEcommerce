@@ -129,9 +129,22 @@ export default function Margem() {
             colunas={[
               { accessorKey: 'dia', header: 'Dia', cell: (c) => dataBR(c.getValue<string>()) },
               {
-                accessorKey: 'numero',
+                id: 'itens',
                 header: 'Pedido',
-                cell: (c) => <span className="num">{c.getValue<string | null>() ?? `#${c.row.original.pedidoId}`}</span>,
+                accessorFn: (l) => l.itens.join(', '),
+                cell: (c) => {
+                  const l = c.row.original
+                  const [primeiro, ...resto] = l.itens
+                  const codigo = l.numero ?? `#${l.pedidoId}`
+                  // Pedido sem item gravado cai no numero, para a linha nunca ficar sem identificacao.
+                  if (!primeiro) return <span className="num text-suave">{codigo}</span>
+                  return (
+                    <span className="flex max-w-64 items-baseline gap-1.5" title={[`Pedido ${codigo}`, ...l.itens].join('\n')}>
+                      <span className="truncate">{primeiro}</span>
+                      {resto.length > 0 && <span className="num shrink-0 text-xs text-suave">+{resto.length}</span>}
+                    </span>
+                  )
+                },
               },
               { accessorKey: 'canal', header: 'Canal', cell: (c) => Canal(c.getValue<string>()) },
               { accessorKey: 'receita', header: 'Receita', meta: { num: true }, cell: (c) => moeda(c.getValue<number>()) },
@@ -140,8 +153,6 @@ export default function Margem() {
               { accessorKey: 'custo', header: 'Custo mercadoria', meta: { num: true }, cell: (c) => moeda(c.getValue<number>()) },
               { accessorKey: 'margem', header: 'Margem', meta: { num: true }, cell: (c) => <strong className={c.getValue<number>() < 0 ? 'text-red-700' : ''}>{moeda(c.getValue<number>())}</strong> },
               { accessorKey: 'margemPct', header: '%', meta: { num: true }, sortUndefined: 'last', cell: (c) => percentual(c.getValue<number | null>()) },
-              { accessorKey: 'origem', header: 'Taxas', cell: (c) => Origem(c.getValue<string>()) },
-              { accessorKey: 'incompleta', header: 'Custo', cell: (c) => Incompleta(c.getValue<boolean>()) },
             ]}
           />
         )}

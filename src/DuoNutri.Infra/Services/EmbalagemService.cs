@@ -15,6 +15,10 @@ public record NovaCompra(int LancamentoId, IReadOnlyList<NovaCompraItem> Itens);
 public record NovoUsoItem(int ItemId, int Quantidade);
 public record NovoUso(DateOnly Data, IReadOnlyList<NovoUsoItem> Itens, string? Observacao);
 
+public record PedidoDoDiaItem(string Nome, decimal Quantidade);
+/// <summary>Pedido de um dia, para quem lanca o uso de embalagem ver o que saiu naquele dia.</summary>
+public record PedidoDoDia(int Id, string? Numero, string Canal, string? Cliente, IReadOnlyList<PedidoDoDiaItem> Itens);
+
 public record UsoItemLinha(int ItemId, string Nome, int Quantidade, decimal ValorUnitario, decimal Total);
 public record UsoLinha(int Id, DateOnly Data, decimal Total, string CriadoPor, string? Observacao, IReadOnlyList<UsoItemLinha> Itens);
 
@@ -165,6 +169,28 @@ public class EmbalagemService(AppDbContext db, TimeProvider clock)
         db.EmbalagemUsos.Remove(uso);
         await db.SaveChangesAsync(ct);
         return true;
+    }
+
+    // ---------------- Pedidos do dia ----------------
+
+    /// <summary>
+    /// Pedidos validos do dia, com cliente e itens. E o mesmo conjunto que a margem usa para dividir o custo de
+    /// embalagem do dia (nao cancelados, no dia local), entao o que aparece aqui e o que recebe a cota.
+    /// </summary>
+    public async Task<List<PedidoDoDia>> PedidosDoDiaAsync(DateOnly dia, CancellationToken ct = default)
+    {
+        var pedidos = await db.Pedidos.AsNoTracking().Validos().NoPeriodo(new Periodo(dia, dia))
+            .OrderBy(p => p.Data)
+            .Select(p => new
+            {
+                p.Id, p.Numero, Canal = p.Canal != null ? p.Canal.Nome : "Sem canal", p.Cliente,
+                Itens = p.Itens.Select(i => new { i.Sku, i.Descricao, i.Quantidade }).ToList(),
+            })
+            .ToListAsync(ct);
+
+        return pedidos.Select(p => new PedidoDoDia(p.Id, p.Numero, p.Canal, p.Cliente,
+            p.Itens.Select(i => new PedidoDoDiaItem(
+                string.IsNullOrWhiteSpace(i.Descricao) ? i.Sku : i.Descricao.Trim(), i.Quantidade)).ToList())).ToList();
     }
 
     // ---------------- Custo para margem e DRE ----------------

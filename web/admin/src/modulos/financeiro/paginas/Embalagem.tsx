@@ -4,7 +4,7 @@ import { Tabela } from '@/compartilhado/componentes/Tabela'
 import { Aviso, Botao, Campo, Card, Carregando, Entrada, ErroQuery, Modal, Selecao, Titulo, Vazio } from '@/compartilhado/componentes/ui'
 import { api } from '@/compartilhado/lib/api'
 import { dataBR, hojeISO, moeda, numero } from '@/compartilhado/lib/format'
-import type { EmbalagemEstoque, EmbalagemItemLinha, LancamentoDisponivel, UsoLinha } from '../tipos'
+import type { EmbalagemEstoque, EmbalagemItemLinha, LancamentoDisponivel, PedidoDoDia, UsoLinha } from '../tipos'
 
 const num = (s: string) => Number(s.replace(',', '.')) || 0
 
@@ -26,7 +26,7 @@ export default function Embalagem() {
       <RegistrarCompra />
       <Usos />
 
-      <Modal aberto={usoAberto} titulo="Lançar uso de embalagem" onFechar={() => setUsoAberto(false)}>
+      <Modal largo aberto={usoAberto} titulo="Lançar uso de embalagem" onFechar={() => setUsoAberto(false)}>
         <FormUso itens={itens} aoSalvar={() => setUsoAberto(false)} />
       </Modal>
     </>
@@ -109,6 +109,13 @@ function RegistrarCompra() {
         Escolha a saída já lançada no Caixa e reparta o valor nos tipos que ela pagou. Só aparecem aqui as saídas na
         categoria <strong>Embalagens e Papelaria</strong> que ainda não foram repartidas.
       </p>
+
+      <div className="mb-4">
+        <Aviso tipo="alerta">
+          Ao repartir, o lançamento passa a ser a origem desse estoque e fica <strong>travado no Caixa</strong>:
+          não dá mais para alterar nem excluir. Confira o valor antes de salvar.
+        </Aviso>
+      </div>
 
       {lancamentos.isPending && <Carregando />}
       {lancamentos.isError && <ErroQuery erro={lancamentos.error} />}
@@ -201,11 +208,21 @@ function FormUso({ itens, aoSalvar }: { itens: EmbalagemItemLinha[]; aoSalvar: (
     },
   })
 
+  // Pedidos do dia escolhido: so pergunta quando a data esta completa (campo date vazio vem como '').
+  const pedidos = useQuery({
+    queryKey: ['embalagem-pedidos', data],
+    queryFn: () => api.get<PedidoDoDia[]>('/admin/financeiro/embalagem/pedidos', { data }),
+    enabled: data.length === 10,
+  })
+
   const total = itens.reduce((s, i) => s + (Number(qtds[i.id] ?? '') || 0) * i.valorUnitario, 0)
   const algum = itens.some((i) => (Number(qtds[i.id] ?? '') || 0) > 0)
   const excede = itens.filter((i) => (Number(qtds[i.id] ?? '') || 0) > i.quantidade)
 
   return (
+    <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      <PedidosDoDiaGrid data={data} consulta={pedidos} />
+
     <form
       className="space-y-4"
       onSubmit={(e) => {
@@ -258,6 +275,47 @@ function FormUso({ itens, aoSalvar }: { itens: EmbalagemItemLinha[]; aoSalvar: (
         <span className="num text-sm text-suave">Custo do dia: {moeda(total)}</span>
       </div>
     </form>
+    </div>
+  )
+}
+
+/** Quem comprou e o que, no dia escolhido: ajuda a lembrar quantas caixas de cada tipo sairam. */
+function PedidosDoDiaGrid({ data, consulta }: { data: string; consulta: ReturnType<typeof useQuery<PedidoDoDia[]>> }) {
+  const lista = consulta.data ?? []
+  return (
+    <section aria-label="Pedidos do dia" className="min-w-0">
+      <p className="mb-1 flex items-baseline justify-between gap-2 text-xs font-medium text-suave">
+        <span>Pedidos de {data ? dataBR(data) : 'o dia escolhido'}</span>
+        {consulta.data && <span className="num">{lista.length}</span>}
+      </p>
+      <div className="max-h-72 overflow-y-auto rounded-lg border border-borda md:max-h-[26rem]">
+        {consulta.isPending && consulta.fetchStatus !== 'idle' && <Carregando />}
+        {consulta.isError && <div className="p-3"><ErroQuery erro={consulta.error} /></div>}
+        {!data && <Vazio>Escolha o dia do uso para ver os pedidos.</Vazio>}
+        {consulta.data && lista.length === 0 && <Vazio>Nenhum pedido neste dia.</Vazio>}
+        {lista.length > 0 && (
+          <ul className="divide-y divide-borda/70">
+            {lista.map((p) => (
+              <li key={p.id} className="px-3 py-2 text-sm">
+                <p className="flex items-baseline justify-between gap-2">
+                  <span className="min-w-0 truncate font-medium">{p.cliente?.trim() || 'Sem nome'}</span>
+                  <span className="shrink-0 text-xs text-suave">{p.canal}</span>
+                </p>
+                <ul className="mt-0.5 space-y-0.5 text-xs text-slate-600">
+                  {p.itens.map((i, n) => (
+                    <li key={n} className="flex gap-1.5">
+                      <span className="num shrink-0 text-suave">{numero(i.quantidade)}×</span>
+                      <span className="min-w-0 truncate" title={i.nome}>{i.nome}</span>
+                    </li>
+                  ))}
+                  {p.itens.length === 0 && <li className="text-suave">Sem itens gravados</li>}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   )
 }
 

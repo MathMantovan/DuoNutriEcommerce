@@ -133,6 +133,61 @@ public class EmbalagemTests
         (await s.LancamentosDisponiveisAsync()).Should().BeEmpty();
     }
 
+    // ---------------- Trava do lancamento ----------------
+
+    /// <summary>
+    /// Repartido o lancamento, ele vira a origem daquele estoque. Mexer nele deixaria o inventario sem lastro,
+    /// entao a recusa vem com mensagem, nao como erro de chave estrangeira do banco.
+    /// </summary>
+    [Fact]
+    public async Task Lancamento_repartido_nao_pode_ser_excluido()
+    {
+        var (db, s, fin) = Criar();
+        var l = await CompraNoCaixa(db, fin);
+        await s.RegistrarCompraAsync(Repartido(l.Id), "admin");
+
+        var erro = await FluentActions.Awaiting(() => fin.ExcluirAsync(l.Id)).Should().ThrowAsync<InvalidOperationException>();
+        erro.WithMessage("*nao pode ser excluido*Embalagem*");
+        (await db.Lancamentos.CountAsync(x => x.Id == l.Id)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Lancamento_repartido_nao_pode_ser_alterado()
+    {
+        var (db, s, fin) = Criar();
+        var l = await CompraNoCaixa(db, fin);
+        await s.RegistrarCompraAsync(Repartido(l.Id), "admin");
+        var novo = new NovoLancamento(Hoje, l.CategoriaId, "outro valor", null, 50m, StatusLancamento.Pago, null);
+
+        await FluentActions.Awaiting(() => fin.AtualizarAsync(l.Id, novo))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*nao pode ser alterado*");
+        (await db.Lancamentos.AsNoTracking().FirstAsync(x => x.Id == l.Id)).Valor.Should().Be(800m);
+    }
+
+    [Fact]
+    public async Task Lancamento_ainda_nao_repartido_continua_editavel_e_excluivel()
+    {
+        var (db, _, fin) = Criar();
+        var l = await CompraNoCaixa(db, fin);
+
+        (await fin.ExcluirAsync(l.Id)).Should().BeTrue();
+        (await db.Lancamentos.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Lista_do_caixa_marca_o_lancamento_que_virou_estoque()
+    {
+        var (db, s, fin) = Criar();
+        var repartido = await CompraNoCaixa(db, fin);
+        var solto = await CompraNoCaixa(db, fin, 150m);
+        await s.RegistrarCompraAsync(Repartido(repartido.Id), "admin");
+
+        var pagina = await fin.ListarAsync(Hoje, Hoje, null, null, 1, 50);
+
+        pagina.Itens.Single(x => x.Id == repartido.Id).EmEmbalagem.Should().BeTrue();
+        pagina.Itens.Single(x => x.Id == solto.Id).EmEmbalagem.Should().BeFalse();
+    }
+
     // ---------------- Uso ----------------
 
     [Fact]
@@ -242,7 +297,12 @@ public class EmbalagemTests
             {
                 Origem = OrigemPedido.Local, Canal = canal, Data = quando, Situacao = "Atendido", Numero = numero,
                 TotalProdutos = 100m, TotalFrete = 0m, Total = 100m,
-                Itens = [new PedidoItem { ProdutoId = prod.Id, Quantidade = 1, ValorUnitario = 100m, CustoUnitario = 10m }],
+                // C nao tem descricao gravada: a linha cai no SKU em vez de ficar sem identificacao.
+                Itens = [new PedidoItem
+                {
+                    ProdutoId = prod.Id, Sku = "SKU-W", Descricao = numero == "C" ? "" : "Whey 900g",
+                    Quantidade = 1, ValorUnitario = 100m, CustoUnitario = 10m,
+                }],
             });
         await db.SaveChangesAsync();
 
@@ -255,6 +315,54 @@ public class EmbalagemTests
         linhas.Single(x => x.Numero == "A").Embalagem.Should().Be(80m);   // 160 / 2 pedidos do dia
         linhas.Single(x => x.Numero == "B").Embalagem.Should().Be(80m);
         linhas.Single(x => x.Numero == "C").Embalagem.Should().Be(0m);    // outro dia, sem uso lancado
+
+        // A coluna Pedido mostra o nome do item, nao o id.
+        linhas.Single(x => x.Numero == "A").Itens.Should().Equal("Whey 900g");
+        linhas.Single(x => x.Numero == "C").Itens.Should().Equal("SKU-W");
+    }
+
+    // ---------------- Pedidos do dia (grid do modal de uso) ----------------
+
+    /// <summary>
+    /// O grid do modal mostra o mesmo conjunto que a margem usa para dividir o custo do dia: pedidos validos
+    /// daquele dia, com cliente e itens.
+    /// </summary>
+    [Fact]
+    public async Task Pedidos_do_dia_traz_cliente_e_itens_so_do_dia_e_sem_cancelados()
+    {
+        var (db, s, _) = Criar();
+        var canal = new Canal { Nome = "Shopee", Tipo = "m" };
+        db.Canais.Add(canal);
+        await db.SaveChangesAsync();
+
+        Pedido Novo(string numero, DateTimeOffset quando, string situacao, string? cliente, params (string desc, decimal qtd)[] itens) => new()
+        {
+            Origem = OrigemPedido.Local, Canal = canal, Data = quando, Situacao = situacao, Numero = numero, Cliente = cliente,
+            TotalProdutos = 100m, Total = 100m,
+            Itens = itens.Select(i => new PedidoItem { Sku = "SKU", Descricao = i.desc, Quantidade = i.qtd, ValorUnitario = 50m }).ToList(),
+        };
+        db.Pedidos.AddRange(
+            Novo("A", Agora.AddHours(-2), "Atendido", "Ana Prado", ("Creatina 300g", 2m), ("Whey 900g", 1m)),
+            Novo("B", Agora, "Atendido", null, ("Pre-treino", 1m)),
+            Novo("CANCELADO", Agora, "Cancelado", "Carla", ("Creatina 300g", 1m)),
+            Novo("ONTEM", Agora.AddDays(-1), "Atendido", "Bruno", ("Whey 900g", 1m)));
+        await db.SaveChangesAsync();
+
+        var pedidos = await s.PedidosDoDiaAsync(Hoje);
+
+        pedidos.Select(p => p.Numero).Should().Equal("A", "B");            // em ordem de horario, sem cancelado e sem outro dia
+        var a = pedidos[0];
+        a.Cliente.Should().Be("Ana Prado");
+        a.Canal.Should().Be("Shopee");
+        a.Itens.Select(i => (i.Nome, i.Quantidade)).Should().Equal(("Creatina 300g", 2m), ("Whey 900g", 1m));
+        pedidos[1].Cliente.Should().BeNull();                              // a tela mostra "Sem nome"
+    }
+
+    [Fact]
+    public async Task Pedidos_do_dia_sem_pedido_devolve_lista_vazia()
+    {
+        var (_, s, _) = Criar();
+        (await s.PedidosDoDiaAsync(Hoje)).Should().BeEmpty();
     }
 
     [Fact]

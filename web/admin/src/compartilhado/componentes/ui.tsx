@@ -110,11 +110,11 @@ export function ErroQuery({ erro }: { erro: unknown }) {
   return <Aviso tipo="erro">{erro instanceof Error ? erro.message : 'Falha ao carregar os dados.'}</Aviso>
 }
 
-export function Modal({ aberto, titulo, onFechar, children }: { aberto: boolean; titulo: string; onFechar: () => void; children: ReactNode }) {
+export function Modal({ aberto, titulo, onFechar, children, largo = false }: { aberto: boolean; titulo: string; onFechar: () => void; children: ReactNode; largo?: boolean }) {
   if (!aberto) return null
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onMouseDown={onFechar}>
-      <div role="dialog" aria-modal="true" aria-label={titulo} className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-xl bg-white shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={titulo} className={cx('max-h-[90vh] w-full overflow-auto rounded-xl bg-white shadow-xl', largo ? 'max-w-4xl' : 'max-w-lg')} onMouseDown={(e) => e.stopPropagation()}>
         <header className="flex items-center justify-between border-b border-borda px-5 py-3.5">
           <h3 className="text-base font-semibold">{titulo}</h3>
           <button type="button" onClick={onFechar} aria-label="Fechar" className="rounded p-1 text-suave hover:bg-slate-100">✕</button>

@@ -9,7 +9,9 @@ public record NovoLancamento(DateOnly Data, int CategoriaId, string Descricao, s
     StatusLancamento Status, string? Observacao);
 
 public record LancamentoLista(int Id, DateOnly Data, int CategoriaId, string Categoria, TipoLancamento Tipo, string Descricao,
-    string? Contraparte, decimal Valor, StatusLancamento Status, string? Observacao, OrigemLancamento Origem, int? PedidoId);
+    string? Contraparte, decimal Valor, StatusLancamento Status, string? Observacao, OrigemLancamento Origem, int? PedidoId,
+    /// <summary>Ja virou estoque de embalagem: nao se altera nem se exclui (ver <see cref="EmbalagemService"/>).</summary>
+    bool EmEmbalagem);
 
 public record CategoriaTotal(int CategoriaId, string Categoria, TipoLancamento Tipo, decimal Total, decimal PctDoTotal);
 
@@ -62,16 +64,31 @@ public class FinanceiroService(AppDbContext db, TimeProvider clock)
     {
         var l = await db.Lancamentos.FindAsync([id], ct);
         if (l is null) return null;
+        await GarantirNaoEmbalagemAsync(id, "alterado", ct);
         if (l.Origem != OrigemLancamento.Manual) throw new InvalidOperationException("Lancamentos automaticos nao podem ser editados.");
         await Aplicar(l, n, ct);
         await db.SaveChangesAsync(ct);
         return l;
     }
 
+    /// <summary>
+    /// Lancamento ja repartido em embalagens vira a origem daquele estoque: mexer nele deixaria o inventario
+    /// sem lastro, ou com lastro de valor diferente. O banco ja barra a exclusao pela FK; aqui a recusa vem
+    /// com mensagem em vez de estourar DbUpdateException.
+    /// </summary>
+    private async Task GarantirNaoEmbalagemAsync(int lancamentoId, string verbo, CancellationToken ct)
+    {
+        if (await db.EmbalagemCompras.AnyAsync(c => c.LancamentoId == lancamentoId, ct))
+            throw new InvalidOperationException(
+                $"Este lancamento ja foi repartido em estoque de embalagens e nao pode ser {verbo}. " +
+                "Para mexer nele seria preciso desfazer antes a compra em Financeiro > Embalagem.");
+    }
+
     public async Task<bool> ExcluirAsync(int id, CancellationToken ct = default)
     {
         var l = await db.Lancamentos.FindAsync([id], ct);
         if (l is null) return false;
+        await GarantirNaoEmbalagemAsync(id, "excluido", ct);
         if (l.Origem != OrigemLancamento.Manual) throw new InvalidOperationException("Lancamentos automaticos nao podem ser excluidos.");
         db.Lancamentos.Remove(l);
         await db.SaveChangesAsync(ct);
@@ -99,7 +116,8 @@ public class FinanceiroService(AppDbContext db, TimeProvider clock)
         var itens = await q.OrderByDescending(l => l.Data).ThenByDescending(l => l.Id)
             .Skip((pagina - 1) * tamanho).Take(tamanho)
             .Select(l => new LancamentoLista(l.Id, l.Data, l.CategoriaId, l.Categoria!.Nome, l.Tipo, l.Descricao,
-                l.Contraparte, l.Valor, l.Status, l.Observacao, l.Origem, l.PedidoId))
+                l.Contraparte, l.Valor, l.Status, l.Observacao, l.Origem, l.PedidoId,
+                db.EmbalagemCompras.Any(c => c.LancamentoId == l.Id)))
             .ToListAsync(ct);
         return new Pagina<LancamentoLista>(total, pagina, tamanho, itens);
     }

@@ -127,7 +127,9 @@ export default function Financeiro() {
                 { accessorKey: 'contraparte', header: 'Fornecedor/Cliente', cell: (c) => c.getValue<string | null>() ?? '–' },
                 { accessorKey: 'valor', header: 'Valor', meta: { num: true }, cell: (c) => <span className={c.row.original.tipo === 'Entrada' ? 'text-marca-700' : 'text-red-700'}>{c.row.original.tipo === 'Saida' ? '−' : ''}{moeda(c.getValue<number>())}</span> },
                 { accessorKey: 'status', header: 'Status', cell: (c) => <Badge cor={COR_STATUS[c.getValue<Lancamento['status']>()]}>{c.getValue<string>()}</Badge> },
-                { id: 'acoes', header: '', enableSorting: false, cell: (c) => c.row.original.origem === 'Manual'
+                { id: 'acoes', header: '', enableSorting: false, cell: (c) => c.row.original.emEmbalagem
+                  ? <Badge cor="azul" title="Este lançamento virou estoque em Financeiro › Embalagem. Enquanto for a origem daquele estoque, não pode ser alterado nem excluído.">em embalagem</Badge>
+                  : c.row.original.origem === 'Manual'
                   ? <span className="flex gap-3 text-sm">
                       <button type="button" className="text-marca-700 hover:underline" onClick={() => { const l = c.row.original; setForm({ id: l.id, data: l.data, categoriaId: String(l.categoriaId), descricao: l.descricao, contraparte: l.contraparte ?? '', valor: String(l.valor), status: l.status === 'Cancelado' ? 'Pago' : l.status, observacao: l.observacao ?? '' }) }}>Editar</button>
                       <button type="button" className="text-red-700 hover:underline" onClick={() => { if (confirm('Excluir este lançamento?')) excluir.mutate(c.row.original.id) }}>Excluir</button>

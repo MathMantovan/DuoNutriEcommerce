@@ -19,7 +19,9 @@ public record PedidoMargem(
 public record PedidoMargemLinha(
     int PedidoId, string? Numero, DateOnly Dia, string Canal,
     decimal Receita, decimal Taxas, decimal Embalagem, decimal Custo, decimal Margem, decimal? MargemPct,
-    bool Incompleta, string Origem);
+    bool Incompleta, string Origem,
+    /// <summary>Nome de cada item do pedido (o SKU quando a descricao vem vazia). A tela mostra isto no lugar do id.</summary>
+    IReadOnlyList<string> Itens);
 
 public record ItemMargem(int? ProdutoId, string Sku, string Nome, decimal Quantidade, decimal Valor, decimal? Custo = null);
 
@@ -98,7 +100,8 @@ public class MargemService(AppDbContext db)
         .Select(p => new PedidoMargemLinha(
             p.PedidoId, p.Numero, p.Dia, p.Canal, p.Receita, p.Taxas - p.Embalagem, p.Embalagem, p.Custo, p.Margem,
             p.Receita > 0 ? Math.Round(p.Margem / p.Receita, 4) : null,
-            p.Incompleta, p.Estimado ? "estimado" : "real"))
+            p.Incompleta, p.Estimado ? "estimado" : "real",
+            p.Itens.Select(i => string.IsNullOrWhiteSpace(i.Nome) ? i.Sku : i.Nome.Trim()).ToList()))
         .OrderByDescending(p => p.Dia).ThenByDescending(p => p.Receita).ToList();
 
     /// <summary>Por produto: taxas do pedido rateadas pelo peso de cada item no pedido.</summary>
