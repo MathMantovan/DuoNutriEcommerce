@@ -37,6 +37,7 @@ O gateway de pagamento é o **fake** só em Development (`Pagamentos:Fake`); `PO
 8. Segredos só em env/`.env` (ignorado pelo git). Tokens do Bling são cifrados com `Security:TokenKey`.
 9. Pedido cancelado fica no banco mas sai dos totais (`PedidoQueries.Validos`).
 10. **O custo do produto também é do Bling.** `Produto.PrecoCusto` é espelho de `precos.precoCustoMedio` (ou `precoCusto`, quando não há médio) e o admin **não edita**. O sync só grava quando a resposta traz o objeto `precos` — assim uma listagem sem preços não zera o custo de todos; custo `0` conta como sem custo, senão a margem apareceria como 100%. O CMV de um pedido continua usando o custo gravado no item (regra 7); este campo é só o valor atual, usado quando o item não tem.
+11. **Login e sessão**: produção exige `Admin__PasswordHash`; `Admin__Password` (texto puro) só vale em Development (`AdminOptions.AceitaSenhaEmTexto`, ligado pelo `Program.cs` e não pelo `.env`), e sem hash o login responde 503. As chaves do cookie persistem em `DataProtection__Pasta` (volume `dpkeys`) para deploy não deslogar ninguém.
 
 ## Convenções
 - **Módulo é trabalho, não origem do dado.** Um módulo é um trabalho recorrente, com objetos e cadência próprios. Quase tudo nasce no Bling, então agrupar por origem não delimita nada — por isso estoque é módulo e integração não é (virou `sistema`, a sala de máquinas). Feature nova entra no módulo cujo trabalho ela faz, com o prefixo de rota e a pasta do módulo; se não couber em nenhum, o módulo que falta é o que precisa ser discutido, não mais uma rota solta.

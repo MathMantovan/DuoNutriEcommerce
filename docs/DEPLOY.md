@@ -14,13 +14,15 @@ docker compose run --rm prerender   # SEO da loja (rode de novo quando o catálo
 | Variável | Como obter |
 |---|---|
 | `POSTGRES_PASSWORD` | senha forte nova (não reutilize a do exemplo) |
-| `Admin__PasswordHash` | `dotnet run --project src/DuoNutri.Api -- hash-password "senha"` (e deixe `Admin__Password` vazio) |
+| `Admin__PasswordHash` | `dotnet run --project src/DuoNutri.Api -- hash-password "senha"`. **Obrigatório em produção**: `Admin__Password` (texto puro) só vale em Development e é ignorada no servidor; sem o hash o login responde 503 |
 | `Security__TokenKey` | `openssl rand -base64 32` |
 | `STORE_HOST`, `ADMIN_HOST`, `ACME_EMAIL` | domínios e e-mail do Let's Encrypt |
 | `BLING_CLIENT_ID/SECRET/REDIRECT_URI` | app no Bling (Central de Extensões). Redirect: `https://<ADMIN_HOST>/api/auth/bling/callback` |
 | `FRONTEND_URL` | `https://<ADMIN_HOST>` |
 | `Admin__Modulos__Loja/Estoque/Vendas/Financeiro` | `true`/`false` (padrão `true`). Esconde o módulo no painel: **MVP só com o Financeiro = os outros três em `false`**. Muda com `docker compose up -d` (a API relê o `.env`), sem rebuild do painel. Só esconde menu e rotas; a API não é bloqueada |
 | `MercadoPago__*` | painel do Mercado Pago. **Comece com credenciais de teste** |
+
+**Sessão do painel.** As chaves que assinam o cookie de login ficam no volume `dpkeys` (`DataProtection__Pasta=/data/keys`, já no compose). Por isso um `docker compose up -d` não desloga a administradora. Só na primeira vez com este volume todo mundo sai uma vez. Apagar o volume (`docker volume rm`) tem o mesmo efeito. As chaves ficam sem cifra no disco, como o `.env`: quem lê o volume do servidor já alcança os segredos.
 
 ## 3. Conectar o Bling (somente leitura primeiro)
 1. Entre no admin → Configurações → **Conectar ao Bling**.

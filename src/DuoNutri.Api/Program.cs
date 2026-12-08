@@ -41,7 +41,8 @@ builder.Services.AddRateLimiter(o =>
         ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) }));
 });
-builder.Services.Configure<AdminOptions>(builder.Configuration.GetSection("Admin"));
+builder.Services.AddAdminOptions(builder.Configuration, builder.Environment.IsDevelopment());   // senha em texto so em Development
+builder.Services.AddChavesDeSessao(builder.Configuration);
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -82,6 +83,16 @@ if (!app.Environment.IsDevelopment() && !DuoNutri.Infra.Data.TokenProtector.Ativ
     app.Logger.LogWarning("Security:TokenKey nao configurada: tokens do Bling ficam em texto puro no banco. Defina a chave (openssl rand -base64 32).");
 if (!app.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(app.Configuration["MercadoPago:AccessToken"]))
     app.Logger.LogWarning("MercadoPago:AccessToken nao configurado: o checkout recusara todos os pagamentos.");
+var adminCfg = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<AdminOptions>>().Value;
+if (!app.Environment.IsDevelopment())
+{
+    if (!string.IsNullOrEmpty(adminCfg.Password))
+        app.Logger.LogWarning("Admin__Password e ignorada fora de Development. Defina Admin__PasswordHash (dotnet run --project src/DuoNutri.Api -- hash-password \"senha\").");
+    if (string.IsNullOrWhiteSpace(app.Configuration["DataProtection:Pasta"]))
+        app.Logger.LogWarning("DataProtection:Pasta nao configurada: as chaves do cookie de login se perdem quando o container e recriado e todos saem do painel a cada deploy.");
+}
+if (!adminCfg.Configurado)
+    app.Logger.LogWarning("Nenhum usuario administrador utilizavel: /auth/login respondera 503.");
 
 app.UseSerilogRequestLogging();
 app.UseRateLimiter();

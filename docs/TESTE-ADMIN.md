@@ -283,6 +283,12 @@ Anotações:
 - [ ] **7.7** Em 375 px: menu abre e fecha, conteúdo empilha, nada corta.
 - [ ] **7.8** Tab percorre o menu com foco visível.
 - [ ] **7.9** Sair volta para o login; sessão expirada também.
+- [ ] **7.9b** Login com senha errada mostra "Usuário ou senha inválidos" (sem detalhe de qual errou); depois de 5
+  tentativas em 1 minuto o servidor passa a recusar (429).
+- [ ] **7.9c** Em **produção** (`ASPNETCORE_ENVIRONMENT=Production`): só com `Admin__Password` e sem
+  `Admin__PasswordHash`, o login responde 503 e o log avisa que a senha em texto é ignorada. Com o hash, entra.
+- [ ] **7.9d** `docker compose up -d` (recriando o container da API) **não** desloga a administradora, desde que
+  o volume `dpkeys` exista. Na primeira subida com o volume novo todo mundo sai uma vez.
 - [ ] **7.10** Erro de API aparece como mensagem em português, nunca tela branca.
 - [ ] **7.11** Todos os textos em português, sem termo técnico vazando para o usuário.
 

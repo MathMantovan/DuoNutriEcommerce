@@ -31,11 +31,13 @@ services:
       MIGRATE_ON_STARTUP: "true"
       HANGFIRE_ALLOW_DOCKER_NETWORK: "true"   # /hangfire so e alcancavel pelo Caddy (rede interna) e exige login
       Media__Pasta: /data/media
+      DataProtection__Pasta: /data/keys       # chaves do cookie de login: sem volume, todo deploy desloga a administradora
     expose:
       - "8080"
     volumes:
       - apilogs:/app/logs
       - media:/data/media
+      - dpkeys:/data/keys
 
   web:
     build:
@@ -90,6 +92,7 @@ volumes:
   pgdata:
   apilogs:
   media:
+  dpkeys:
   seo:
   caddy_data:
   caddy_config:

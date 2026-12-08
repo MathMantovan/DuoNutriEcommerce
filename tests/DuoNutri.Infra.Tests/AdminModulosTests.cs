@@ -55,7 +55,7 @@ public class AdminModulosTests
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Admin:Username"] = "dona", ["Admin:Password"] = "segredo", ["Admin:Modulos:Estoque"] = "false",
+            ["Admin:Username"] = "dona", ["Admin:PasswordHash"] = Senha.Hash("segredo"), ["Admin:Modulos:Estoque"] = "false",
         }).Build();
 
         var o = Ler(config);
