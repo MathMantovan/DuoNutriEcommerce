@@ -5,10 +5,21 @@ using DuoNutri.Infra.Data;
 namespace DuoNutri.Infra.Services;
 
 public record PedidoMargem(
-    int PedidoId, int? CanalId, string Canal, DateOnly Dia,
+    int PedidoId, string? Numero, int? CanalId, string Canal, DateOnly Dia,
     decimal Receita, decimal Taxas, decimal Custo, decimal Margem,
     bool Incompleta, bool Estimado,
+    /// <summary>Parte de <paramref name="Taxas"/> que veio do rateio da embalagem do dia.</summary>
+    decimal Embalagem,
     List<ItemMargem> Itens);
+
+/// <summary>
+/// Uma linha por pedido. Aqui <c>Taxas</c> vem SEM a embalagem, que ganha coluna propria: e a visao onde da
+/// para ver que o custo de embalagem do dia foi dividido por igual entre os pedidos daquele dia.
+/// </summary>
+public record PedidoMargemLinha(
+    int PedidoId, string? Numero, DateOnly Dia, string Canal,
+    decimal Receita, decimal Taxas, decimal Embalagem, decimal Custo, decimal Margem, decimal? MargemPct,
+    bool Incompleta, string Origem);
 
 public record ItemMargem(int? ProdutoId, string Sku, string Nome, decimal Quantidade, decimal Valor, decimal? Custo = null);
 
@@ -23,7 +34,7 @@ public class MargemService(AppDbContext db)
             .Validos().NoPeriodo(per)
             .Select(p => new
             {
-                p.Id, p.CanalId, Canal = p.Canal != null ? p.Canal.Nome : "Sem canal", p.Data, p.Origem,
+                p.Id, p.Numero, p.CanalId, Canal = p.Canal != null ? p.Canal.Nome : "Sem canal", p.Data, p.Origem,
                 Receita = p.TotalProdutos - p.TotalDesconto, Frete = p.TotalFrete,
                 Fin = p.Financeiro,
                 Itens = p.Itens.Select(i => new
@@ -57,8 +68,9 @@ public class MargemService(AppDbContext db)
                 f?.Impostos ?? 0, f?.Afiliados ?? 0, f?.Reembolso ?? 0, Math.Round(embalagem, 2),
                 custoMerc, custoCompleto, f?.Origem ?? OrigemFinanceiro.Estimado, p.Frete);
             var r = MargemCalculator.Calcular(entrada);
-            lista.Add(new PedidoMargem(p.Id, p.CanalId, p.Canal, dia, r.Receita, r.Taxas, r.Custo, r.Margem,
+            lista.Add(new PedidoMargem(p.Id, p.Numero, p.CanalId, p.Canal, dia, r.Receita, r.Taxas, r.Custo, r.Margem,
                 r.Incompleta, Estimado: !local && (f is null || f.Origem == OrigemFinanceiro.Estimado),
+                Math.Round(embalagem, 2),
                 p.Itens.Select(i => new ItemMargem(i.ProdutoId, i.Sku, i.Descricao, i.Quantidade, i.Valor, i.Custo)).ToList()));
         }
         return lista;
@@ -79,6 +91,15 @@ public class MargemService(AppDbContext db)
         .GroupBy(p => (p.CanalId, p.Canal))
         .Select(g => Agregar(g.Key.Canal, g.Key.CanalId, g))
         .OrderByDescending(l => l.Receita).ToList();
+
+    /// <summary>Uma linha por pedido, com a embalagem destacada do resto das taxas.</summary>
+    public async Task<List<PedidoMargemLinha>> PorPedidoAsync(Periodo per, CancellationToken ct = default) =>
+        (await CalcularPedidosAsync(per, ct))
+        .Select(p => new PedidoMargemLinha(
+            p.PedidoId, p.Numero, p.Dia, p.Canal, p.Receita, p.Taxas - p.Embalagem, p.Embalagem, p.Custo, p.Margem,
+            p.Receita > 0 ? Math.Round(p.Margem / p.Receita, 4) : null,
+            p.Incompleta, p.Estimado ? "estimado" : "real"))
+        .OrderByDescending(p => p.Dia).ThenByDescending(p => p.Receita).ToList();
 
     /// <summary>Por produto: taxas do pedido rateadas pelo peso de cada item no pedido.</summary>
     public async Task<List<MargemLinha>> PorProdutoAsync(Periodo per, CancellationToken ct = default)

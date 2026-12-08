@@ -64,8 +64,12 @@ public static class FinanceiroEndpoints
             TimeProvider clock, CancellationToken ct) =>
         {
             var p = Periodo.Normalizar(de, ate, clock);
-            return Results.Ok(string.Equals(agrupamento, "produto", StringComparison.OrdinalIgnoreCase)
-                ? await m.PorProdutoAsync(p, ct) : await m.PorCanalAsync(p, ct));
+            return Results.Ok(agrupamento?.ToLowerInvariant() switch
+            {
+                "produto" => await m.PorProdutoAsync(p, ct),
+                "pedido" => await m.PorPedidoAsync(p, ct),
+                _ => await m.PorCanalAsync(p, ct),
+            });
         });
 
         g.MapPost("/recalcular-estimados", async (FinanceiroService s, CancellationToken ct) =>

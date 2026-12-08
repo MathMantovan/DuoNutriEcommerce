@@ -218,6 +218,45 @@ public class EmbalagemTests
 
     // ---------------- Custo que chega na margem ----------------
 
+    /// <summary>
+    /// A regra que a tela "Por pedido" mostra: o custo do dia e dividido por igual entre os pedidos daquele
+    /// dia, e pedido de outro dia nao leva nada.
+    /// </summary>
+    [Fact]
+    public async Task Margem_divide_o_custo_do_dia_por_igual_entre_os_pedidos_do_dia()
+    {
+        var (db, s, fin) = Criar();
+        var l = await CompraNoCaixa(db, fin);
+        await s.RegistrarCompraAsync(Repartido(l.Id), "admin");
+        var caixaG = (await s.EstoqueAsync()).Itens.Single(i => i.Nome == "Caixa G");
+
+        var canal = new Canal { Nome = "Shopee", Tipo = "m" };
+        db.Canais.Add(canal);
+        var prod = new Produto { Sku = "S", Nome = "Produto", PrecoCusto = 10m };
+        db.Produtos.Add(prod);
+        await db.SaveChangesAsync();
+
+        // Dois pedidos hoje, um ontem.
+        foreach (var (numero, quando) in new[] { ("A", Agora), ("B", Agora), ("C", Agora.AddDays(-1)) })
+            db.Pedidos.Add(new Pedido
+            {
+                Origem = OrigemPedido.Local, Canal = canal, Data = quando, Situacao = "Atendido", Numero = numero,
+                TotalProdutos = 100m, TotalFrete = 0m, Total = 100m,
+                Itens = [new PedidoItem { ProdutoId = prod.Id, Quantidade = 1, ValorUnitario = 100m, CustoUnitario = 10m }],
+            });
+        await db.SaveChangesAsync();
+
+        // 4 caixas G a R$ 40 = R$ 160 usados hoje.
+        await s.RegistrarUsoAsync(new NovoUso(Hoje, [new NovoUsoItem(caixaG.Id, 4)], null), "admin");
+
+        var linhas = await new MargemService(db).PorPedidoAsync(new Periodo(Hoje.AddDays(-5), Hoje));
+
+        linhas.Should().HaveCount(3);
+        linhas.Single(x => x.Numero == "A").Embalagem.Should().Be(80m);   // 160 / 2 pedidos do dia
+        linhas.Single(x => x.Numero == "B").Embalagem.Should().Be(80m);
+        linhas.Single(x => x.Numero == "C").Embalagem.Should().Be(0m);    // outro dia, sem uso lancado
+    }
+
     [Fact]
     public async Task Custo_por_dia_soma_o_que_foi_usado_e_ignora_fora_do_periodo()
     {

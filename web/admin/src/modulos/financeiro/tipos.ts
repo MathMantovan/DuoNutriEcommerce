@@ -116,3 +116,19 @@ export interface UsoLinha {
   observacao: string | null
   itens: UsoItemLinha[]
 }
+
+/** Uma linha por pedido na Margem. `taxas` vem sem a embalagem, que tem coluna propria. */
+export interface PedidoMargemLinha {
+  pedidoId: number
+  numero: string | null
+  dia: string
+  canal: string
+  receita: number
+  taxas: number
+  embalagem: number
+  custo: number
+  margem: number
+  margemPct: number | null
+  incompleta: boolean
+  origem: string
+}
