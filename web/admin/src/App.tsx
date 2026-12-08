@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './app/Layout'
-import { REDIRECIONAMENTOS } from './app/nav'
+import { MODULOS_PADRAO, REDIRECIONAMENTOS, moduloDoCaminho, type ModulosAtivos } from './app/nav'
 import { Carregando } from '@/compartilhado/componentes/ui'
 import { api } from '@/compartilhado/lib/api'
 import Inicio from './paginas/Inicio'
@@ -24,7 +24,12 @@ import Sincronizacao from './modulos/sistema/paginas/Sincronizacao'
 
 export default function App() {
   const qc = useQueryClient()
-  const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<{ usuario: string }>('/auth/me'), retry: false, staleTime: Infinity })
+  const me = useQuery({
+    queryKey: ['me'],
+    queryFn: () => api.get<{ usuario: string; modulos?: Partial<ModulosAtivos> }>('/auth/me'),
+    retry: false,
+    staleTime: Infinity,
+  })
 
   useEffect(() => {
     const aoDeslogar = () => qc.setQueryData(['me'], null)
@@ -35,49 +40,67 @@ export default function App() {
   if (me.isPending) return <Carregando />
   if (me.isError || !me.data) return <Login />
 
+  // Modulo desligado na API (Admin__Modulos__*) nao tem rota: o endereco cai no `*` e volta para o inicio.
+  const modulos: ModulosAtivos = { ...MODULOS_PADRAO, ...me.data.modulos }
+
   // As rotas seguem os modulos de app/nav.ts: a raiz de cada modulo cai no seu primeiro item.
   return (
     <Routes>
-      <Route element={<Layout usuario={me.data.usuario} />}>
+      <Route element={<Layout usuario={me.data.usuario} modulos={modulos} />}>
         <Route index element={<Inicio />} />
 
-        <Route path="loja">
-          <Route index element={<Navigate to="/loja/catalogo" replace />} />
-          <Route path="catalogo" element={<Catalogo />} />
-          <Route path="pedidos" element={<PedidosLoja />} />
-        </Route>
+        {modulos.loja && (
+          <Route path="loja">
+            <Route index element={<Navigate to="/loja/catalogo" replace />} />
+            <Route path="catalogo" element={<Catalogo />} />
+            <Route path="pedidos" element={<PedidosLoja />} />
+          </Route>
+        )}
 
-        <Route path="estoque">
-          <Route index element={<Navigate to="/estoque/inventario" replace />} />
-          <Route path="inventario" element={<Inventario />} />
-          <Route path="movimentacoes" element={<Movimentacoes />} />
-        </Route>
+        {modulos.estoque && (
+          <Route path="estoque">
+            <Route index element={<Navigate to="/estoque/inventario" replace />} />
+            <Route path="inventario" element={<Inventario />} />
+            <Route path="movimentacoes" element={<Movimentacoes />} />
+          </Route>
+        )}
 
-        <Route path="vendas">
-          <Route index element={<Navigate to="/vendas/pedidos" replace />} />
-          <Route path="pedidos" element={<Pedidos />} />
-          <Route path="diretas" element={<VendasDiretas />} />
-          <Route path="canais" element={<Canais />} />
-        </Route>
+        {modulos.vendas && (
+          <Route path="vendas">
+            <Route index element={<Navigate to="/vendas/pedidos" replace />} />
+            <Route path="pedidos" element={<Pedidos />} />
+            <Route path="diretas" element={<VendasDiretas />} />
+            <Route path="canais" element={<Canais />} />
+          </Route>
+        )}
 
-        <Route path="financeiro">
-          <Route index element={<Navigate to="/financeiro/caixa" replace />} />
-          <Route path="caixa" element={<Caixa />} />
-          <Route path="margem" element={<Margem />} />
-          <Route path="dre" element={<Dre />} />
-          <Route path="importacoes" element={<Importacoes />} />
-          <Route path="embalagem" element={<Embalagem />} />
-        </Route>
+        {modulos.financeiro && (
+          <Route path="financeiro">
+            <Route index element={<Navigate to="/financeiro/caixa" replace />} />
+            <Route path="caixa" element={<Caixa />} />
+            <Route path="margem" element={<Margem />} />
+            <Route path="dre" element={<Dre />} />
+            <Route path="importacoes" element={<Importacoes />} />
+            <Route path="embalagem" element={<Embalagem />} />
+          </Route>
+        )}
 
+        {/* Sistema e a sala de maquinas: nao se desliga. */}
         <Route path="sistema">
           <Route index element={<Navigate to="/sistema/bling" replace />} />
           <Route path="bling" element={<Bling />} />
           <Route path="sincronizacao" element={<Sincronizacao />} />
         </Route>
 
-        {Object.entries(REDIRECIONAMENTOS).map(([antigo, novo]) => (
-          <Route key={antigo} path={antigo} element={<Navigate to={novo} replace />} />
-        ))}
+        {/* Enderecos antigos so redirecionam se o modulo de destino estiver ligado. */}
+        {Object.entries(REDIRECIONAMENTOS)
+          .filter(([, novo]) => {
+            const m = moduloDoCaminho(novo)
+            return !m || modulos[m]
+          })
+          .map(([antigo, novo]) => (
+            <Route key={antigo} path={antigo} element={<Navigate to={novo} replace />} />
+          ))}
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

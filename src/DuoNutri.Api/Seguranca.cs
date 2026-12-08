@@ -25,8 +25,22 @@ public static class Senha
     }
 }
 
+/// <summary>
+/// Quais modulos do painel aparecem. Todos ligados por padrao. Serve para lancar o MVP com so parte do painel
+/// (ex.: so o Financeiro) sem rebuild: <c>Admin__Modulos__Loja=false</c> no .env e <c>docker compose up -d</c>.
+/// Esconde menu e rotas do front; NAO bloqueia a API (o painel tem um unico usuario autenticado).
+/// </summary>
+public class ModulosAdmin
+{
+    public bool Loja { get; set; } = true;
+    public bool Estoque { get; set; } = true;
+    public bool Vendas { get; set; } = true;
+    public bool Financeiro { get; set; } = true;
+}
+
 public class AdminOptions
 {
+    public ModulosAdmin Modulos { get; set; } = new();
     public string Username { get; set; } = "admin";
     public string PasswordHash { get; set; } = "";
     public string Password { get; set; } = "";

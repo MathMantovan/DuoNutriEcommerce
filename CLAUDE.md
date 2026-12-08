@@ -40,6 +40,7 @@ O gateway de pagamento é o **fake** só em Development (`Pagamentos:Fake`); `PO
 
 ## Convenções
 - **Módulo é trabalho, não origem do dado.** Um módulo é um trabalho recorrente, com objetos e cadência próprios. Quase tudo nasce no Bling, então agrupar por origem não delimita nada — por isso estoque é módulo e integração não é (virou `sistema`, a sala de máquinas). Feature nova entra no módulo cujo trabalho ela faz, com o prefixo de rota e a pasta do módulo; se não couber em nenhum, o módulo que falta é o que precisa ser discutido, não mais uma rota solta.
+- **Módulo pode ser desligado por env**: `Admin__Modulos__<Loja|Estoque|Vendas|Financeiro>=false` (padrão `true`, em `ModulosAdmin`). A API entrega os flags em `/auth/me` e o painel tira menu e rotas do módulo (`App.tsx`, `nav.ts`). É runtime, não `VITE_*` (o admin é compilado dentro da imagem; trocar flag não deve exigir rebuild). **Só esconde a tela, não bloqueia `/admin/<módulo>/*`.** Visão geral e Sistema não se desligam; página de um módulo não pode depender de rota/link de outro módulo desligável.
 - No front, um módulo **não importa de `modulos/<outro>/`**. Se um tipo precisa atravessar, ele sobe para `compartilhado/`. Página que chama endpoint de outro módulo é exceção e leva comentário dizendo por quê (hoje: `Canais` → recalcular estimados, `Inventário` → sincronizar saldo).
 - Sem MediatR/CQRS/camadas extras: serviço por feature, endpoint fino, validação com `ArgumentException` → 400.
 - Mensagens ao usuário em português. Commits pequenos e em português.

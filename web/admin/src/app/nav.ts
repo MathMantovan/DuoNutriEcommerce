@@ -8,6 +8,25 @@
 export type ItemNav = { to: string; rotulo: string }
 export type GrupoNav = { id: string; rotulo: string; itens: ItemNav[]; rodape?: boolean }
 
+/** Modulos que podem ser desligados. Sistema (rodape) e a visao geral ficam sempre. */
+export type ModuloId = 'loja' | 'estoque' | 'vendas' | 'financeiro'
+export type ModulosAtivos = Record<ModuloId, boolean>
+
+/**
+ * Valor de reserva quando a API nao manda `modulos` (API mais antiga que o painel): mostra tudo, como antes.
+ * Quem decide de verdade e a API, por `Admin__Modulos__<Nome>` (ver docs/DEPLOY.md).
+ */
+export const MODULOS_PADRAO: ModulosAtivos = { loja: true, estoque: true, vendas: true, financeiro: true }
+
+/** Grupo visivel no menu: o do rodape (Sistema) sempre; os demais se o modulo estiver ligado. */
+export const grupoAtivo = (g: GrupoNav, ativos: ModulosAtivos) => !!g.rodape || ativos[g.id as ModuloId] === true
+
+/** Modulo de um caminho do painel (`/financeiro/margem` -> `financeiro`); undefined na raiz e fora dos modulos. */
+export const moduloDoCaminho = (caminho: string): ModuloId | undefined => {
+  const id = caminho.split('/')[1]
+  return id && id in MODULOS_PADRAO ? (id as ModuloId) : undefined
+}
+
 /** A visao geral cruza modulos, por isso fica na raiz e fora dos grupos. */
 export const INICIO: ItemNav = { to: '/', rotulo: 'Visão geral' }
 

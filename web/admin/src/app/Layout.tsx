@@ -4,7 +4,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Aviso, cx } from '@/compartilhado/componentes/ui'
 import { api } from '@/compartilhado/lib/api'
 import type { Config } from '@/compartilhado/lib/tipos'
-import { INICIO, MODULOS, type GrupoNav } from './nav'
+import { INICIO, MODULOS, grupoAtivo, moduloDoCaminho, type GrupoNav, type ModulosAtivos } from './nav'
 
 type Alerta = { codigo: string; severidade: 'Info' | 'Alerta' | 'Erro'; mensagem: string; quantidade: number }
 
@@ -50,7 +50,66 @@ function Grupo({ grupo, onNavegar }: { grupo: GrupoNav; onNavegar: () => void })
   )
 }
 
-export function Layout({ usuario }: { usuario: string }) {
+function IconeSeta({ aberto }: { aberto: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={cx('h-4 w-4 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none', aberto && 'rotate-90')}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  )
+}
+
+/** Modulo em sanfona: o cabecalho abre e fecha a lista. Fechado, a lista sai da ordem de tabulacao (inert). */
+function Sanfona({
+  grupo, aberto, ativo, onAlternar, onNavegar,
+}: { grupo: GrupoNav; aberto: boolean; ativo: boolean; onAlternar: () => void; onNavegar: () => void }) {
+  const idLista = `nav-${grupo.id}`
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={aberto}
+        aria-controls={idLista}
+        onClick={onAlternar}
+        className={cx(
+          'flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition',
+          foco,
+          // Fechado e com a pagina atual dentro: o cabecalho mantem a marca de "voce esta aqui".
+          ativo ? 'text-marca-700' : 'text-slate-700 hover:bg-slate-50 hover:text-tinta',
+          ativo && !aberto && 'bg-marca-50',
+        )}
+      >
+        {grupo.rotulo}
+        <IconeSeta aberto={aberto} />
+      </button>
+      <div
+        id={idLista}
+        className={cx(
+          'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
+          aberto ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+        )}
+      >
+        <div className="overflow-hidden" inert={!aberto}>
+          <div className="space-y-0.5 pb-1 pl-3 pt-0.5">
+            {grupo.itens.map((i) => (
+              <Item key={i.to} item={i} onNavegar={onNavegar} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function Layout({ usuario, modulos }: { usuario: string; modulos: ModulosAtivos }) {
   const qc = useQueryClient()
   const [aberto, setAberto] = useState(false)
   const { pathname } = useLocation()
@@ -64,8 +123,24 @@ export function Layout({ usuario }: { usuario: string }) {
   }
 
   const fechar = () => setAberto(false)
-  const grupos = MODULOS.filter((g) => !g.rodape)
+  const grupos = MODULOS.filter((g) => !g.rodape && grupoAtivo(g, modulos))
   const rodape = MODULOS.filter((g) => g.rodape)
+
+  // Sanfona: todos fechados por padrao (a visao geral e a porta de entrada). O modulo da pagina atual abre
+  // sozinho, e entrar noutro modulo abre o dele sem fechar o que a pessoa abriu na mao.
+  const moduloAtual = moduloDoCaminho(pathname)
+  const [abertos, setAbertos] = useState<Set<string>>(() => new Set(moduloAtual ? [moduloAtual] : []))
+  const [ultimoModulo, setUltimoModulo] = useState(moduloAtual)
+  if (moduloAtual !== ultimoModulo) {
+    setUltimoModulo(moduloAtual)
+    if (moduloAtual) setAbertos((a) => new Set(a).add(moduloAtual))
+  }
+  const alternar = (id: string) =>
+    setAbertos((a) => {
+      const n = new Set(a)
+      if (!n.delete(id)) n.add(id)
+      return n
+    })
   // O banner de Bling desconectado nao se repete na propria pagina que resolve o problema.
   const naSistema = pathname.startsWith('/sistema')
 
@@ -87,9 +162,18 @@ export function Layout({ usuario }: { usuario: string }) {
 
           <nav className="flex-1 overflow-y-auto px-3 pb-2" aria-label="Principal">
             <Item item={INICIO} onNavegar={fechar} />
-            {grupos.map((g) => (
-              <Grupo key={g.id} grupo={g} onNavegar={fechar} />
-            ))}
+            <div className="mt-2 space-y-0.5">
+              {grupos.map((g) => (
+                <Sanfona
+                  key={g.id}
+                  grupo={g}
+                  aberto={abertos.has(g.id)}
+                  ativo={moduloAtual === g.id}
+                  onAlternar={() => alternar(g.id)}
+                  onNavegar={fechar}
+                />
+              ))}
+            </div>
           </nav>
 
           <div className="border-t border-borda px-3 pb-2">

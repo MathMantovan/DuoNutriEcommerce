@@ -19,6 +19,7 @@ docker compose run --rm prerender   # SEO da loja (rode de novo quando o catálo
 | `STORE_HOST`, `ADMIN_HOST`, `ACME_EMAIL` | domínios e e-mail do Let's Encrypt |
 | `BLING_CLIENT_ID/SECRET/REDIRECT_URI` | app no Bling (Central de Extensões). Redirect: `https://<ADMIN_HOST>/api/auth/bling/callback` |
 | `FRONTEND_URL` | `https://<ADMIN_HOST>` |
+| `Admin__Modulos__Loja/Estoque/Vendas/Financeiro` | `true`/`false` (padrão `true`). Esconde o módulo no painel: **MVP só com o Financeiro = os outros três em `false`**. Muda com `docker compose up -d` (a API relê o `.env`), sem rebuild do painel. Só esconde menu e rotas; a API não é bloqueada |
 | `MercadoPago__*` | painel do Mercado Pago. **Comece com credenciais de teste** |
 
 ## 3. Conectar o Bling (somente leitura primeiro)

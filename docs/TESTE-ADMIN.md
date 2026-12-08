@@ -262,7 +262,16 @@ Anotações:
 
 ## 7. Transversais
 
-- [ ] **7.1** Menu com os quatro grupos (Loja, Estoque, Vendas, Financeiro) e Sistema separado no rodapé.
+- [ ] **7.1** Menu com Visão geral no topo, os quatro módulos (Loja, Estoque, Vendas, Financeiro) em sanfona
+  **fechados por padrão**, e Sistema separado no rodapé, sempre visível.
+- [ ] **7.1b** Clicar no nome do módulo abre/fecha a lista (seta gira); abrir um não fecha os outros.
+- [ ] **7.1c** Abrir direto um endereço de módulo (ex.: `/financeiro/margem`) já vem com aquele módulo aberto e
+  o item destacado; módulo fechado que contém a página atual mantém o cabeçalho destacado.
+- [ ] **7.1d** Com o módulo fechado, Tab não entra nos links dele; aberto, entra.
+- [ ] **7.1e** Módulos desligados por env somem do menu e o endereço volta para o início. Teste com
+  `Admin__Modulos__Loja=false`, `Estoque`, `Vendas` (MVP só com Financeiro), reiniciando a API: `/loja/catalogo`
+  e o antigo `/catalogo` caem em `/`; `/margem` ainda vai para `/financeiro/margem`; Visão geral e Sistema
+  continuam. Lembre: isso esconde a tela, não bloqueia a API.
 - [ ] **7.2** O item da página atual fica destacado.
 - [ ] **7.3** Rotas antigas redirecionam: `/configuracoes` → `/sistema/bling`, `/catalogo` → `/loja/catalogo`,
   `/pedidos` → `/vendas/pedidos`, `/dre` → `/financeiro/dre`, `/margem`, `/importacoes`, `/movimentacoes`,

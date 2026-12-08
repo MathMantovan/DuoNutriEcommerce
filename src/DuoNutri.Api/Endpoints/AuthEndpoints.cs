@@ -36,7 +36,10 @@ public static class AuthEndpoints
             return Results.NoContent();
         });
 
-        app.MapGet("/auth/me", (ClaimsPrincipal u) => Results.Ok(new { usuario = u.Usuario() }));
+        // `modulos` vem junto porque e o que o painel precisa saber antes de desenhar o menu: nao muda durante
+        // a sessao (so com restart da API), entao nao justifica uma segunda chamada.
+        app.MapGet("/auth/me", (ClaimsPrincipal u, IOptions<AdminOptions> opt) =>
+            Results.Ok(new { usuario = u.Usuario(), modulos = opt.Value.Modulos }));
     }
 
     // Fica em /auth/bling/* mesmo com o resto da integracao em /admin/sistema/*: o link de redirecionamento
